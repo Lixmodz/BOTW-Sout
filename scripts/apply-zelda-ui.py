@@ -486,3 +486,31 @@ ls = ls.replace('"assets/artwork/great-plateau-background-v2.png"', '"assets/art
 ls = ls.replace('tr(state == 0 ? "Installation ready" :', 'tr(state == 0 ? "Instalación completa" :')
 launcher.write_text(ls, encoding="utf-8")
 print("Launcher 2 now bundles the wilderness landscape and shows 'Instalación completa'.")
+
+
+# Persist Native-only mode across app restarts and every selected game-version profile.
+settings = Path("vendor/botw-recomp-android/runtime/settings.c")
+st = settings.read_text(encoding="utf-8")
+st = st.replace(".native_code = false,       // (an experiment: runtime/native.c)",
+                ".native_code = true,        // BOTW-Sout: Native mode only")
+loaded_anchor = '    LOG("[settings] loaded %s' + chr(92) + 'n", SETTINGS_FILE);'
+if st.count(loaded_anchor) != 1:
+    raise SystemExit("settings.c: could not find the end of settings_load to persist Native mode")
+if "BOTW-Sout: Native mode forced after loading saved settings" not in st:
+    st = st.replace(loaded_anchor, loaded_anchor + chr(10) +
+        "    g_settings.native_code = true;  // BOTW-Sout: Native mode forced after loading saved settings", 1)
+settings.write_text(st, encoding="utf-8")
+
+# The upstream launcher already writes the selected version to VERSION_FILE and automatically
+# switches to the version just imported after extraction succeeds. Keep that behavior explicit.
+if "g_set_up_version = ok ? rt_game_dir_version(dest.c_str()) : 0;" not in ls:
+    raise SystemExit("launcher.mm setup completion/version persistence hook changed")
+if "if (set_up && set_up != rt_game_version())" not in ls or "switch_to_version(set_up);" not in ls:
+    raise SystemExit("launcher.mm automatic version selection hook changed")
+if "bool pressed = menu_item(\"PLAY\", status.empty());" not in ls:
+    raise SystemExit("launcher.mm PLAY readiness check changed")
+ls = ls.replace('tr(state == 0 ? "Instalación completa" :',
+                'tr(state == 0 ? "Juego activo" :', 1)
+launcher.write_text(ls, encoding="utf-8")
+
+print("BOTW-Sout: Native mode is forced after loading saved settings; successful setup keeps the selected game version active on next launch.")
