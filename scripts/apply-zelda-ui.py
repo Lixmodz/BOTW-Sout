@@ -107,17 +107,22 @@ if s.count(old) != 1: raise SystemExit("perf SoC label changed")
 s = s.replace(old, new, 1)
 old = '    bg_rect(0, 0, W, H, only_fps ? 8 : 10, 0xE6101829);\n    if (!only_fps) bg_rect(0, 8, 3, H - 8, 2, 0xFF50DBEB);'
 new = '''    // BOTW-Sout fantasy HUD: deep forest panel, double Hylian-gold frame and rune corner marks.
-    bg_rect(0, 0, W, H, 7, 0xF20A2118);
-    dl->AddRect(ImVec2(o.x+1*u,o.y+1*u), ImVec2(o.x+(W-1)*u,o.y+(H-1)*u), IM_COL32(225,184,83,(int)(245*alpha)), 7*u, ImDrawFlags_Closed, 1.8f*u);
-    dl->AddRect(ImVec2(o.x+5*u,o.y+5*u), ImVec2(o.x+(W-5)*u,o.y+(H-5)*u), IM_COL32(95,151,104,(int)(190*alpha)), 5*u, ImDrawFlags_Closed, 0.8f*u);
+    bool hylian_palette = g_settings.overlay_fps_color;
+    ImU32 panel = hylian_palette ? 0xF20A2118 : 0xF2111B2B;
+    ImU32 frame = hylian_palette ? IM_COL32(225,184,83,(int)(245*alpha)) : IM_COL32(67,194,218,(int)(245*alpha));
+    ImU32 inset = hylian_palette ? IM_COL32(95,151,104,(int)(190*alpha)) : IM_COL32(65,123,164,(int)(190*alpha));
+    ImU32 rune_col = hylian_palette ? IM_COL32(244,205,112,(int)(230*alpha)) : IM_COL32(112,225,246,(int)(230*alpha));
+    bg_rect(0, 0, W, H, 7, panel);
+    dl->AddRect(ImVec2(o.x+1*u,o.y+1*u), ImVec2(o.x+(W-1)*u,o.y+(H-1)*u), frame, 7*u, ImDrawFlags_Closed, 1.8f*u);
+    dl->AddRect(ImVec2(o.x+5*u,o.y+5*u), ImVec2(o.x+(W-5)*u,o.y+(H-5)*u), inset, 5*u, ImDrawFlags_Closed, 0.8f*u);
     float rune = 3.0f*u;
-    dl->AddLine(ImVec2(o.x+9*u,o.y+9*u), ImVec2(o.x+9*u+rune,o.y+9*u+rune), IM_COL32(244,205,112,(int)(230*alpha)), 1.2f*u);
-    dl->AddLine(ImVec2(o.x+W*u-9*u,o.y+9*u), ImVec2(o.x+W*u-9*u-rune,o.y+9*u+rune), IM_COL32(244,205,112,(int)(230*alpha)), 1.2f*u);
-    if (!only_fps) bg_rect(0, 8, 3, H - 8, 2, 0xFFE2B85C);'''
+    dl->AddLine(ImVec2(o.x+9*u,o.y+9*u), ImVec2(o.x+9*u+rune,o.y+9*u+rune), rune_col, 1.2f*u);
+    dl->AddLine(ImVec2(o.x+W*u-9*u,o.y+9*u), ImVec2(o.x+W*u-9*u-rune,o.y+9*u+rune), rune_col, 1.2f*u);
+    if (!only_fps) bg_rect(0, 8, 3, H - 8, 2, hylian_palette ? 0xFFE2B85C : 0xFF50DBEB);'''
 if s.count(old) != 1: raise SystemExit("perf panel drawing anchor changed")
 s = s.replace(old, new, 1)
 old = '    uint32_t fcol = fps_color(fps, 0xFF6DE6EF);'
-new = '    uint32_t fcol = fps_color(fps, 0xFFFFD56A);'
+new = '    uint32_t fcol = fps_color(fps, g_settings.overlay_fps_color ? 0xFFFFD56A : 0xFF6DE6EF);'
 if s.count(old) != 1: raise SystemExit("perf FPS color anchor changed")
 s = s.replace(old, new, 1)
 perf.write_text(s, encoding="utf-8")
