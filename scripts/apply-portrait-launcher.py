@@ -19,6 +19,12 @@ for f in list(native.findall("intent-filter")):
     if "android.intent.action.MAIN" in acts and "android.intent.category.LAUNCHER" in cats:
         native.remove(f)
 native.set(A+"exported", "false")
+# The SDL launcher is the game-file/settings screen: show it in portrait.
+native.set(A+"screenOrientation", "portrait")
+orient = next((x for x in app.findall("meta-data") if x.get(A+"name") == "SDL_ENV.SDL_ORIENTATIONS"), None)
+if orient is None:
+    orient = ET.SubElement(app, "meta-data", {A+"name":"SDL_ENV.SDL_ORIENTATIONS"})
+orient.set(A+"value", "Portrait LandscapeLeft LandscapeRight")
 for old in list(app.findall("activity")):
     if old.get(A+"name") == ".BOTWSoutLauncherActivity":
         app.remove(old)
@@ -38,12 +44,25 @@ native_replacement = native_anchor + """
             setenv("LARECOMP_HOST_LANG", "es");
             setenv("LARECOMP_NO_UPDATE_CHECK", "1");
             setenv("LARECOMP_NO_BANNER", "1");
-            setenv("LARECOMP_NO_LAUNCHER", "1");
+            // Keep the engine start screen enabled: it owns game-folder setup, build progress and Settings.
             File diagnosticLog = new File(getExternalFilesDir(null), "botw-sout-runtime.log");
             setenv("LARECOMP_LOG_FILE", diagnosticLog.getAbsolutePath());"""
 if native_anchor not in native_text:
     raise SystemExit("Upstream startup diagnostic insertion point changed; refusing unsafe patch")
 native_text = native_text.replace(native_anchor, native_replacement, 1)
+game_running_anchor = """        if (a == null) return;
+        if (on) GameKeepAlive.ensure(a);
+        else GameKeepAlive.stop(a);"""
+game_running_replacement = """        if (a == null) return;
+        // BOTW-Sout: setup/settings is portrait; gameplay is sensor landscape.
+        a.runOnUiThread(() -> a.setRequestedOrientation(on
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+        if (on) GameKeepAlive.ensure(a);
+        else GameKeepAlive.stop(a);"""
+if native_text.count(game_running_anchor) != 1:
+    raise SystemExit("Upstream gameRunning orientation hook changed; refusing unsafe patch")
+native_text = native_text.replace(game_running_anchor, game_running_replacement, 1)
 native_java.write_text(native_text, encoding="utf-8")
 
 # Guard an upstream ImGui focus call: a selected version row can yield item ID 0,
