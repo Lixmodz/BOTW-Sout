@@ -113,8 +113,8 @@ new = '''    // BOTW-Sout fantasy HUD: deep forest panel, double Hylian-gold fra
     ImU32 inset = hylian_palette ? IM_COL32(95,151,104,(int)(190*alpha)) : IM_COL32(65,123,164,(int)(190*alpha));
     ImU32 rune_col = hylian_palette ? IM_COL32(244,205,112,(int)(230*alpha)) : IM_COL32(112,225,246,(int)(230*alpha));
     bg_rect(0, 0, W, H, 7, panel);
-    dl->AddRect(ImVec2(o.x+1*u,o.y+1*u), ImVec2(o.x+(W-1)*u,o.y+(H-1)*u), frame, 7*u, ImDrawFlags_Closed, 1.8f*u);
-    dl->AddRect(ImVec2(o.x+5*u,o.y+5*u), ImVec2(o.x+(W-5)*u,o.y+(H-5)*u), inset, 5*u, ImDrawFlags_Closed, 0.8f*u);
+    dl->AddRect(ImVec2(o.x+1*u,o.y+1*u), ImVec2(o.x+(W-1)*u,o.y+(H-1)*u), frame, 7*u, ImDrawFlags_RoundCornersAll, 1.8f*u);
+    dl->AddRect(ImVec2(o.x+5*u,o.y+5*u), ImVec2(o.x+(W-5)*u,o.y+(H-5)*u), inset, 5*u, ImDrawFlags_RoundCornersAll, 0.8f*u);
     float rune = 3.0f*u;
     dl->AddLine(ImVec2(o.x+9*u,o.y+9*u), ImVec2(o.x+9*u+rune,o.y+9*u+rune), rune_col, 1.2f*u);
     dl->AddLine(ImVec2(o.x+W*u-9*u,o.y+9*u), ImVec2(o.x+W*u-9*u-rune,o.y+9*u+rune), rune_col, 1.2f*u);
