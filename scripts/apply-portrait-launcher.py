@@ -41,7 +41,7 @@ native_java.write_text(native_text, encoding="utf-8")
 
 # Guard an upstream ImGui focus call: a selected version row can yield item ID 0,
 # which triggers IM_ASSERT(id != 0) in ImGui::SetFocusID and aborts launcher_run.
-launcher_cpp = base / "runtime/ui/launcher.mm"
+launcher_cpp = Path("vendor/botw-recomp-android/runtime/ui/launcher.mm")
 launcher_text = launcher_cpp.read_text(encoding="utf-8")
 focus_old = '        if (focus && v == cur) ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());'
 focus_new = '        if (focus && v == cur) { ImGuiID id = ImGui::GetItemID(); if (id != 0) ImGui::SetFocusID(id, ImGui::GetCurrentWindow()); }'
