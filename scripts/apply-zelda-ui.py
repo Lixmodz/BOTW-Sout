@@ -306,4 +306,45 @@ if st.count(load_anchor) != 1:
 st = st.replace(load_anchor, "    fclose(f);\n#ifdef __ANDROID__\n    g_settings.language = 13;  // BOTW-Sout: force Spanish (Latin America)\n#endif\n    if (!pad_gyro_axes_rev_key)", 1)
 settings.write_text(st, encoding="utf-8")
 
+# Give Launcher 2 the reference palette: deep navy/forest glass, luminous Sheikah cyan and Hylian gold.
+launcher = ROOT / "launcher.mm"
+ls = launcher.read_text(encoding="utf-8")
+style_old = """    ImGuiStyle &st = ImGui::GetStyle();
+    st.Colors[ImGuiCol_Header] = ImVec4(0, 0, 0, 0);
+    st.Colors[ImGuiCol_HeaderHovered] = ImVec4(1, 1, 1, 0.08f);
+    st.Colors[ImGuiCol_HeaderActive] = ImVec4(1, 1, 1, 0.14f);
+    st.Colors[ImGuiCol_NavCursor] = ImVec4(0.95f, 0.78f, 0.35f, 1);
+    st.FrameRounding = st.WindowRounding = 10;"""
+style_new = """    ImGuiStyle &st = ImGui::GetStyle();
+    st.Colors[ImGuiCol_Text] = ImVec4(0.94f, 0.93f, 0.86f, 1.0f);
+    st.Colors[ImGuiCol_TextDisabled] = ImVec4(0.55f, 0.66f, 0.72f, 1.0f);
+    st.Colors[ImGuiCol_WindowBg] = ImVec4(0.025f, 0.055f, 0.085f, 0.96f);
+    st.Colors[ImGuiCol_ChildBg] = ImVec4(0.025f, 0.075f, 0.12f, 0.78f);
+    st.Colors[ImGuiCol_PopupBg] = ImVec4(0.035f, 0.075f, 0.11f, 0.98f);
+    st.Colors[ImGuiCol_Border] = ImVec4(0.22f, 0.68f, 0.82f, 0.72f);
+    st.Colors[ImGuiCol_FrameBg] = ImVec4(0.045f, 0.13f, 0.19f, 0.92f);
+    st.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.06f, 0.27f, 0.37f, 0.96f);
+    st.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.08f, 0.36f, 0.48f, 1.0f);
+    st.Colors[ImGuiCol_Button] = ImVec4(0.035f, 0.19f, 0.29f, 0.96f);
+    st.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.04f, 0.42f, 0.57f, 1.0f);
+    st.Colors[ImGuiCol_ButtonActive] = ImVec4(0.08f, 0.55f, 0.69f, 1.0f);
+    st.Colors[ImGuiCol_Header] = ImVec4(0.02f, 0.18f, 0.27f, 0.76f);
+    st.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.04f, 0.39f, 0.52f, 0.88f);
+    st.Colors[ImGuiCol_HeaderActive] = ImVec4(0.08f, 0.48f, 0.61f, 0.96f);
+    st.Colors[ImGuiCol_CheckMark] = ImVec4(0.25f, 0.86f, 1.0f, 1.0f);
+    st.Colors[ImGuiCol_SliderGrab] = ImVec4(0.17f, 0.72f, 0.91f, 1.0f);
+    st.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.44f, 0.89f, 1.0f, 1.0f);
+    st.Colors[ImGuiCol_NavCursor] = ImVec4(0.98f, 0.78f, 0.34f, 1.0f);
+    st.FrameRounding = 12;
+    st.WindowRounding = 16;
+    st.ChildRounding = 12;
+    st.PopupRounding = 12;
+    st.GrabRounding = 10;
+    st.ScrollbarRounding = 10;
+    st.FrameBorderSize = 1.0f;
+    st.WindowBorderSize = 1.0f;"""
+if ls.count(style_old) != 1:
+    raise SystemExit("launcher.mm: theme style anchor changed; refusing partial patch")
+launcher.write_text(ls.replace(style_old, style_new, 1), encoding="utf-8")
+
 print("Applied Hylian shield / Sheikah rune controls and Zelda FPS + battery-temperature HUD.")
