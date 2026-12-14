@@ -29,21 +29,49 @@ ET.SubElement(flt, "category", {A+"name":"android.intent.category.LAUNCHER"})
 app.insert(0, launch)
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
+# Route native stderr/logcat output into an app-private external-files log so it can be exported without adb.
+native_java = base / "java/com/botwrecompandroid/BOTWRecompAndroidActivity.java"
+native_text = native_java.read_text(encoding="utf-8")
+native_anchor = '            setenv("LARECOMP_LAST_EXIT", lastExit());\\n            setenv("LARECOMP_BOOT_STATE", bootState());'
+native_replacement = native_anchor + '\\n            File diagnosticLog = new File(getExternalFilesDir(null), "botw-sout-runtime.log");\\n            setenv("LARECOMP_LOG_FILE", diagnosticLog.getAbsolutePath());'
+if native_anchor not in native_text:
+    raise SystemExit("Upstream startup diagnostic insertion point changed; refusing unsafe patch")
+native_text = native_text.replace(native_anchor, native_replacement, 1)
+native_java.write_text(native_text, encoding="utf-8")
+
 java.parent.mkdir(parents=True, exist_ok=True)
 java.write_text(r'''package com.botwrecompandroid;
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.*;
+import java.io.*;
 public final class BOTWSoutLauncherActivity extends Activity {
   static final int BG=0xff081c14, PANEL=0xff113424, GOLD=0xfff2c243, CREAM=0xfff4efd7;
+  static final int REQ_EXPORT=7102;
   GradientDrawable bg(int c,int r,boolean border){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(r); if(border)d.setStroke(2,GOLD); return d; }
   TextView label(String s,int z,int c,boolean b){ TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c); t.setGravity(Gravity.CENTER); if(b)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t; }
   void space(LinearLayout p,int h){ p.addView(new android.view.View(this),new LinearLayout.LayoutParams(1,h)); }
+  File runtimeLog(){ return new File(getExternalFilesDir(null), "botw-sout-runtime.log"); }
+  void exportLog(){
+    File log=runtimeLog();
+    if(!log.exists() || log.length()==0){ new android.app.AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Todavía no hay registro del motor. Pulsa ABRIR BOTW, reproduce el error y vuelve a exportar.").setPositiveButton("OK",null).show(); return; }
+    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("text/plain"); i.putExtra(Intent.EXTRA_TITLE,"BOTW-Sout-diagnostico.txt");
+    try { startActivityForResult(i,REQ_EXPORT); } catch(Exception e){ new android.app.AlertDialog.Builder(this).setTitle("No se pudo exportar").setMessage(e.toString()).setPositiveButton("OK",null).show(); }
+  }
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+    super.onActivityResult(requestCode,resultCode,data);
+    if(requestCode==REQ_EXPORT && resultCode==RESULT_OK && data!=null && data.getData()!=null){
+      try(InputStream in=new FileInputStream(runtimeLog()); OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+        if(out==null) throw new IOException("No se pudo abrir el destino");
+        byte[] b=new byte[8192]; int n; while((n=in.read(b))!=-1) out.write(b,0,n);
+        new android.app.AlertDialog.Builder(this).setTitle("Diagnóstico exportado").setMessage("Envía BOTW-Sout-diagnostico.txt para revisar el error.").setPositiveButton("OK",null).show();
+      }catch(Exception e){ new android.app.AlertDialog.Builder(this).setTitle("Error al exportar").setMessage(e.toString()).setPositiveButton("OK",null).show(); }
+    }
+  }
   @Override public void onCreate(Bundle b){
     super.onCreate(b); setRequestedOrientation(1);
     getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
@@ -53,9 +81,11 @@ public final class BOTWSoutLauncherActivity extends Activity {
     page.addView(label("BOTW-Sout",30,GOLD,true)); page.addView(label("THE LEGEND OF ZELDA",12,CREAM,true)); page.addView(label("BREATH OF THE WILD",16,CREAM,true)); space(page,28);
     LinearLayout card=new LinearLayout(this); card.setOrientation(1); card.setPadding(20,24,20,22); card.setBackground(bg(PANEL,24,true)); page.addView(card,new LinearLayout.LayoutParams(-1,-2));
     card.addView(label("Aventura en Hyrule",22,GOLD,true)); space(card,12);
-    card.addView(label("Tu launcher permanece vertical. Al abrir el motor, la experiencia nativa del juego cambia a horizontal.",14,CREAM,false)); space(card,22);
+    card.addView(label("Launcher vertical. El motor nativo cambia a horizontal al iniciar el juego.",14,CREAM,false)); space(card,22);
     Button start=new Button(this); start.setText("ABRIR BOTW"); start.setTextSize(16); start.setTextColor(BG); start.setTypeface(Typeface.DEFAULT,Typeface.BOLD); start.setBackground(bg(GOLD,18,false)); card.addView(start,new LinearLayout.LayoutParams(-1,58));
-    start.setOnClickListener(v->{ try { startActivity(new Intent(this,BOTWRecompAndroidActivity.class)); } catch(RuntimeException e){ new android.app.AlertDialog.Builder(this).setTitle("No se pudo abrir el motor").setMessage(e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())).setPositiveButton("Aceptar",null).show(); }});
+    start.setOnClickListener(v->{ try { startActivity(new Intent(this,BOTWRecompAndroidActivity.class)); } catch(Throwable e){ new android.app.AlertDialog.Builder(this).setTitle("No se pudo abrir el motor").setMessage(e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())).setPositiveButton("Aceptar",null).show(); }});
+    space(page,14);
+    Button diag=new Button(this); diag.setText("EXPORTAR DIAGNÓSTICO"); diag.setTextColor(CREAM); diag.setBackground(bg(PANEL,16,true)); page.addView(diag,new LinearLayout.LayoutParams(-1,54)); diag.setOnClickListener(v->exportLog());
     space(page,18); page.addView(label("Motor BOTWRecompAndroid · Vulkan",12,CREAM,false)); page.addView(label("Usa archivos extraídos de tu propia copia.",11,CREAM,false)); page.addView(label("BOTW-Sout · 0.1.0-alpha",10,GOLD,false));
     setContentView(scroll);
   }
