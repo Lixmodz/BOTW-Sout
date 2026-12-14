@@ -198,7 +198,6 @@ new_touch = """static void touch_layout_draw(void) {
                              ? &g_settings.touch_cam_sens : &g_settings.touch_drag_sens;
     if (!(*sensitivity > 0.1f)) *sensitivity = 1.0f;
     pct_row("Touch sensitivity", sensitivity, 25, 400, "How quickly the camera responds to finger movement.");
-    settings_save();
 }"""
 c = c.slice(0, start) + new_touch + c.slice(end)
 const old_draw = """#ifdef __ANDROID__
