@@ -271,7 +271,7 @@ st = settings.read_text(encoding="utf-8")
 default_anchor = "Settings g_settings = {\n    .aspect = ASPECT_UNLOCKED,"
 if st.count(default_anchor) != 1:
     raise SystemExit("settings.c: default settings initializer changed")
-st = st.replace(default_anchor, "Settings g_settings = {\n    .language = 13,\n    .aspect = ASPECT_UNLOCKED,", 1)
+st = st.replace(default_anchor, "Settings g_settings = {\n    .language = 13,\n    .overlay_fps_color = true,\n    .aspect = ASPECT_UNLOCKED,", 1)
 load_anchor = "    fclose(f);\n    if (!pad_gyro_axes_rev_key)"
 if st.count(load_anchor) != 1:
     raise SystemExit("settings.c: settings_load completion anchor changed")
