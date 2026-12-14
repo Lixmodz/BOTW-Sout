@@ -1,0 +1,65 @@
+name: Build BOTW-Sout APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - ".gitmodules"
+      - "vendor/**"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout BOTW-Sout and pinned engine
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android toolchain
+        run: |
+          sdkmanager "ndk;30.0.16248370" "cmake;3.30.4"
+          yes | sdkmanager --licenses
+          echo "$ANDROID_HOME/cmake/3.30.4/bin" >> "$GITHUB_PATH"
+
+      - name: Build runtime dependencies
+        working-directory: vendor/botw-recomp-android
+        env:
+          ANDROID_NDK: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
+          ANDROID_NDK_LINUX: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
+        run: |
+          bash android/deps/build_deps.sh
+          bash android/deps/build_gen_deps.sh
+
+      - name: Apply BOTW-Sout app identity
+        run: python3 scripts/apply-botw-sout-branding.py
+
+      - name: Build standard ARM64 debug APK
+        working-directory: vendor/botw-recomp-android/android/botwrecompandroid
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleStandardDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BOTW-Sout-debug-arm64
+          path: vendor/botw-recomp-android/android/botwrecompandroid/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+          if-no-files-found: error
+          retention-days: 14
