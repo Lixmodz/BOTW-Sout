@@ -324,12 +324,6 @@ default_anchor = "Settings g_settings = {\n    .aspect = ASPECT_UNLOCKED,"
 if st.count(default_anchor) != 1:
     raise SystemExit("settings.c: default settings initializer changed")
 st = st.replace(default_anchor, "Settings g_settings = {\n    .language = 13,\n    .overlay_fps_color = true,\n    .aspect = ASPECT_UNLOCKED,", 1)
-load_anchor = "    fclose(f);\n    if (!pad_gyro_axes_rev_key)"
-if st.count(load_anchor) != 1:
-    raise SystemExit("settings.c: settings_load completion anchor changed")
-st = st.replace(load_anchor, "    fclose(f);\n#ifdef __ANDROID__\n    g_settings.language = 13;  // BOTW-Sout: force Spanish (Latin America)\n#endif\n    if (!pad_gyro_axes_rev_key)", 1)
-settings.write_text(st, encoding="utf-8")
-
 # Give Launcher 2 the reference palette: deep navy/forest glass, luminous Sheikah cyan and Hylian gold.
 launcher = ROOT / "launcher.mm"
 ls = launcher.read_text(encoding="utf-8")
@@ -432,17 +426,6 @@ settings = Path("vendor/botw-recomp-android/runtime/settings.c")
 st = settings.read_text(encoding="utf-8")
 st = st.replace(".native_code = false,       // (an experiment: runtime/native.c)",
                 ".native_code = true,        // BOTW-Sout: Native mode only")
-language_line = "    g_settings.language = 13;  // BOTW-Sout: force Spanish (Latin America)"
-if language_line in st:
-    st = st.replace(language_line, "    g_settings.native_code = true;  // BOTW-Sout: Native only\\n" + language_line, 1)
-else:
-    load_end = "    fclose(f);\\n    if (!pad_gyro_axes_rev_key)"
-    if load_end in st:
-        st = st.replace(load_end, "    fclose(f);\\n#ifdef __ANDROID__\\n    g_settings.native_code = true;\\n    g_settings.language = 13;  // Spanish (Latin America)\\n#endif\\n    if (!pad_gyro_axes_rev_key", 1)
-    elif "g_settings.native_code = true;" not in st:
-        raise SystemExit("settings.c load completion anchor changed")
-settings.write_text(st, encoding="utf-8")
-
 # Remove the in-game toggle too; the game remains in Native mode after launch.
 menu = ROOT / "menu.mm"
 m = menu.read_text(encoding="utf-8")
@@ -498,7 +481,8 @@ if st.count(loaded_anchor) != 1:
     raise SystemExit("settings.c: could not find the end of settings_load to persist Native mode")
 if "BOTW-Sout: Native mode forced after loading saved settings" not in st:
     st = st.replace(loaded_anchor, loaded_anchor + chr(10) +
-        "    g_settings.native_code = true;  // BOTW-Sout: Native mode forced after loading saved settings", 1)
+        "    g_settings.native_code = true;  // BOTW-Sout: Native mode forced after loading saved settings" + chr(10) +
+        "    g_settings.language = 13;  // BOTW-Sout: Spanish (Latin America)", 1)
 settings.write_text(st, encoding="utf-8")
 
 # The upstream launcher already writes the selected version to VERSION_FILE and automatically
