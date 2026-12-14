@@ -416,8 +416,11 @@ if ls.count(notes_old) == 1:
 elif "in Brazilian Portuguese" in ls:
     raise SystemExit("launcher.mm version notes changed; refusing partial language cleanup")
 
-# Make the built-in home background richer: midnight blue/teal sky with a gold horizon and layered silhouettes.
-# This is a drawn background, so no external image or copyrighted game artwork is required.
+# Give the built-in landscape a new midnight Sheikah / cyan atmosphere with a Hylian-gold horizon.
+if ls.count("const struct { float at; ImU32 c; } v[] = {{0, UI_RGBA(0x0B, 0x20, 0x27, 0xEF)}, {0.35f, UI_RGBA(0x0E, 0x22, 0x25, 0x42)},\n                                                   {0.75f, UI_RGBA(0x0A, 0x1B, 0x24, 0x40)}, {1, UI_RGBA(0x10, 0x21, 0x2B, 0xC2)}};") != 1 or ls.count("const struct { float at; ImU32 c; } hz[] = {{0, UI_RGBA(0x0A, 0x1A, 0x20, 0xF5)}, {0.31f, UI_RGBA(0x0C, 0x20, 0x26, 0xE8)},\n                                                    {0.64f, UI_RGBA(0x10, 0x26, 0x2A, 0x73)}, {1, UI_RGBA(0x11, 0x2C, 0x32, 0x2B)}};") != 1:
+    raise SystemExit("Launcher 2 background gradient anchors changed")
+ls = ls.replace("const struct { float at; ImU32 c; } v[] = {{0, UI_RGBA(0x0B, 0x20, 0x27, 0xEF)}, {0.35f, UI_RGBA(0x0E, 0x22, 0x25, 0x42)},\n                                                   {0.75f, UI_RGBA(0x0A, 0x1B, 0x24, 0x40)}, {1, UI_RGBA(0x10, 0x21, 0x2B, 0xC2)}};", "const struct { float at; ImU32 c; } v[] = {{0, UI_RGBA(0x04, 0x12, 0x2C, 0xF2)}, {0.35f, UI_RGBA(0x05, 0x28, 0x43, 0x68)},\n                                                   {0.75f, UI_RGBA(0x08, 0x3C, 0x50, 0x5A)}, {1, UI_RGBA(0x0B, 0x1A, 0x30, 0xD8)}};", 1)
+ls = ls.replace("const struct { float at; ImU32 c; } hz[] = {{0, UI_RGBA(0x0A, 0x1A, 0x20, 0xF5)}, {0.31f, UI_RGBA(0x0C, 0x20, 0x26, 0xE8)},\n                                                    {0.64f, UI_RGBA(0x10, 0x26, 0x2A, 0x73)}, {1, UI_RGBA(0x11, 0x2C, 0x32, 0x2B)}};", "const struct { float at; ImU32 c; } hz[] = {{0, UI_RGBA(0x05, 0x14, 0x2A, 0xF8)}, {0.31f, UI_RGBA(0x08, 0x27, 0x43, 0xE8)},\n                                                    {0.64f, UI_RGBA(0x11, 0x46, 0x59, 0x88)}, {1, UI_RGBA(0xD1, 0xA5, 0x52, 0x42)}};", 1)
 ls = ls.replace(
     "// (design/mobile-menu-v2: TELA-INICIAL.md, CARROSSEL-INICIAL.md, home.css) The Great Plateau under two gradients;",
     "// BOTW-Sout Launcher 2: midnight Sheikah sky, teal atmospheric layers and Hylian-gold horizon;"
@@ -429,11 +432,15 @@ settings = Path("vendor/botw-recomp-android/runtime/settings.c")
 st = settings.read_text(encoding="utf-8")
 st = st.replace(".native_code = false,       // (an experiment: runtime/native.c)",
                 ".native_code = true,        // BOTW-Sout: Native mode only")
-load_end = "    fclose(f);\n    if (!pad_gyro_axes_rev_key)"
-if load_end in st:
-    st = st.replace(load_end, "    fclose(f);\n#ifdef __ANDROID__\n    g_settings.native_code = true;\n    g_settings.language = 13;  // Spanish (Latin America)\n#endif\n    if (!pad_gyro_axes_rev_key", 1)
-elif "#ifdef __ANDROID__\n    g_settings.native_code = true;" not in st:
-    raise SystemExit("settings.c load completion anchor changed")
+language_line = "    g_settings.language = 13;  // BOTW-Sout: force Spanish (Latin America)"
+if language_line in st:
+    st = st.replace(language_line, "    g_settings.native_code = true;  // BOTW-Sout: Native only\\n" + language_line, 1)
+else:
+    load_end = "    fclose(f);\\n    if (!pad_gyro_axes_rev_key)"
+    if load_end in st:
+        st = st.replace(load_end, "    fclose(f);\\n#ifdef __ANDROID__\\n    g_settings.native_code = true;\\n    g_settings.language = 13;  // Spanish (Latin America)\\n#endif\\n    if (!pad_gyro_axes_rev_key", 1)
+    elif "g_settings.native_code = true;" not in st:
+        raise SystemExit("settings.c load completion anchor changed")
 settings.write_text(st, encoding="utf-8")
 
 # Remove the in-game toggle too; the game remains in Native mode after launch.
