@@ -33,7 +33,9 @@ tree.write(manifest, encoding="utf-8", xml_declaration=True)
 native_java = base / "java/com/botwrecompandroid/BOTWRecompAndroidActivity.java"
 native_text = native_java.read_text(encoding="utf-8")
 native_anchor = '            setenv("LARECOMP_LAST_EXIT", lastExit());\n            setenv("LARECOMP_BOOT_STATE", bootState());'
-native_replacement = native_anchor + '\n            // BOTW-Sout: Spanish menus and no upstream GitHub/update banners or links.\n            setenv("LARECOMP_HOST_LANG", "es");\n            setenv("LARECOMP_NO_UPDATE_CHECK", "1");\n            setenv("LARECOMP_NO_BANNER", "1");\n            File diagnosticLog = new File(getExternalFilesDir(null), "botw-sout-runtime.log");\n            setenv("LARECOMP_LOG_FILE", diagnosticLog.getAbsolutePath());'
+native_replacement = native_anchor + '\n            // BOTW-Sout: Spanish menus and no upstream GitHub/update banners or links.\n            setenv("LARECOMP_HOST_LANG", "es");\n            setenv("LARECOMP_NO_UPDATE_CHECK", "1");\n            setenv("LARECOMP_NO_BANNER", "1");
+            // BOTW-Sout: the vertical Java launcher is the only launcher; boot the native game directly.
+            setenv("LARECOMP_NO_LAUNCHER", "1");\n            File diagnosticLog = new File(getExternalFilesDir(null), "botw-sout-runtime.log");\n            setenv("LARECOMP_LOG_FILE", diagnosticLog.getAbsolutePath());'
 if native_anchor not in native_text:
     raise SystemExit("Upstream startup diagnostic insertion point changed; refusing unsafe patch")
 native_text = native_text.replace(native_anchor, native_replacement, 1)
