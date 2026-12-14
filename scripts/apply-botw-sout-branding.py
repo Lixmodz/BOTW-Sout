@@ -33,6 +33,12 @@ bg_dir = res / "drawable-nodpi"
 icon_dir.mkdir(parents=True, exist_ok=True)
 bg_dir.mkdir(parents=True, exist_ok=True)
 copyfile(art, icon_dir / "ic_launcher.jpg")
+# Keep a single Android drawable resource ID. Android treats PNG/JPG/WebP
+# files with the same basename as the same resource (R.drawable.botw_sout_background).
+for ext in (".png", ".webp", ".jpeg", ".gif"):
+    duplicate = bg_dir / f"botw_sout_background{ext}"
+    if duplicate.exists():
+        duplicate.unlink()
 copyfile(art, bg_dir / "botw_sout_background.jpg")
 manifest = Path("vendor/botw-recomp-android/android/botwrecompandroid/app/src/main/AndroidManifest.xml")
 manifest_text = manifest.read_text(encoding="utf-8")
