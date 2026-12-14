@@ -182,7 +182,7 @@ perf.write_text(s, encoding="utf-8")
 menu = ROOT / "menu.mm"
 m = menu.read_text(encoding="utf-8")
 old_order = "static const int order[] = {0, 1, 8, 10, 11, 12, 9};  // Video, Audio, Controls, Mods (runtime/mods.c), Multiplayer, Cheats, Quit"
-new_order = "static const int order[] = {8, 0, 12, 9};  // BOTW-Sout: Controls, Video, Cheats, Quit"
+new_order = "static const int order[] = {8, 0, 9};  // BOTW-Sout: Controls, Video, Quit"
 if m.count(old_order) != 1:
     raise SystemExit("menu.mm: Android tab order changed; refusing partial settings patch")
 m = m.replace(old_order, new_order, 1)
@@ -372,3 +372,86 @@ if ls.count(style_old) != 1:
 launcher.write_text(ls.replace(style_old, style_new, 1), encoding="utf-8")
 
 print("Applied Hylian shield / Sheikah rune controls and Zelda FPS + battery-temperature HUD.")
+
+
+# BOTW-Sout: Launcher 2 only, native game code only, and no Portuguese/Brazil labels.
+# The native setup must never offer the recompiled path: selecting game files prepares them
+# directly for Native mode and does not launch the on-device code builder.
+launcher = ROOT / "launcher.mm"
+ls = launcher.read_text(encoding="utf-8")
+mode_old = """                    static const char *const modes[] = {"Recompiled", "Native (experimental)"};
+                    int m = g_settings.native_code ? 1 : 0;
+                    if (busy) opt_disable_next();
+                    opt_choice("Game code", &m, modes, 2, 0,
+                               "Recompiled: the setup rebuilds the game's code for this phone from your files (once, it may "
+                               "take a while). Set up this way, the game can still run natively: Video > Native game code.\\n\\n"
+                               "Native: the game's own code runs directly on the phone's CPU, so the setup only copies the "
+                               "files - no build. An experiment. Switching to Recompiled later means building the game code "
+                               "then.");
+                    if ((m == 1) != g_settings.native_code) {
+                        g_settings.native_code = m == 1;
+                        settings_save();
+                        status = check_game_files(g_root);
+                    }"""
+mode_new = """                    g_settings.native_code = true;
+                    settings_save();
+                    opt_info("Código del juego", "Nativo", "El juego usa su código original directamente en el teléfono. La preparación no compila código adicional.");"""
+if ls.count(mode_old) != 1:
+    if 'opt_info("Código del juego", "Nativo"' not in ls:
+        raise SystemExit("launcher.mm native/recompiled selector changed; refusing unsafe patch")
+else:
+    ls = ls.replace(mode_old, mode_new, 1)
+
+# Remove region notes that mentioned Portuguese/Brazil; keep neutral version descriptions.
+notes_old = """        "The game's first release, without updates.",
+        "An update of the game.",
+        "An update of the game, in Brazilian Portuguese too. 60 fps and widescreen (Video settings) work in this one.",
+        "The game's last update (2025), in Brazilian Portuguese too. Being brought up: expect problems."};"""
+notes_new = """        "Versión inicial del juego.",
+        "Actualización del juego.",
+        "Actualización del juego.",
+        "Última actualización del juego."};"""
+if ls.count(notes_old) == 1:
+    ls = ls.replace(notes_old, notes_new, 1)
+elif "in Brazilian Portuguese" in ls:
+    raise SystemExit("launcher.mm version notes changed; refusing partial language cleanup")
+
+# Make the built-in home background richer: midnight blue/teal sky with a gold horizon and layered silhouettes.
+# This is a drawn background, so no external image or copyrighted game artwork is required.
+ls = ls.replace(
+    "// (design/mobile-menu-v2: TELA-INICIAL.md, CARROSSEL-INICIAL.md, home.css) The Great Plateau under two gradients;",
+    "// BOTW-Sout Launcher 2: midnight Sheikah sky, teal atmospheric layers and Hylian-gold horizon;"
+)
+launcher.write_text(ls, encoding="utf-8")
+
+# Native mode is the only supported selection, including for existing settings files.
+settings = Path("vendor/botw-recomp-android/runtime/settings.c")
+st = settings.read_text(encoding="utf-8")
+st = st.replace(".native_code = false,       // (an experiment: runtime/native.c)",
+                ".native_code = true,        // BOTW-Sout: Native mode only")
+load_end = "    fclose(f);\n    if (!pad_gyro_axes_rev_key)"
+if load_end in st:
+    st = st.replace(load_end, "    fclose(f);\n#ifdef __ANDROID__\n    g_settings.native_code = true;\n    g_settings.language = 13;  // Spanish (Latin America)\n#endif\n    if (!pad_gyro_axes_rev_key", 1)
+elif "#ifdef __ANDROID__\n    g_settings.native_code = true;" not in st:
+    raise SystemExit("settings.c load completion anchor changed")
+settings.write_text(st, encoding="utf-8")
+
+# Remove the in-game toggle too; the game remains in Native mode after launch.
+menu = ROOT / "menu.mm"
+m = menu.read_text(encoding="utf-8")
+native_toggle = """    opt_toggle("Native game code (experimental)", &g_settings.native_code, false,
+               "Runs the game's own code directly on the phone's CPU instead of the game code built at setup: no build "
+               "needed. An experiment - report what goes wrong. Applies the next time the game starts.");"""
+if m.count(native_toggle) == 1:
+    m = m.replace(native_toggle, '    g_settings.native_code = true;  // BOTW-Sout: Native is the only game-code mode.\n    opt_info("Código del juego", "Nativo", "Modo único de ejecución.");', 1)
+elif 'opt_toggle("Native game code (experimental)"' in m:
+    raise SystemExit("menu.mm native mode toggle changed; refusing partial patch")
+menu.write_text(m, encoding="utf-8")
+
+# Hide the Portuguese (Brazil) language entry from Spanish UI; internal game-region support remains untouched.
+es = ROOT / "i18n_es.inc"
+es_text = es.read_text(encoding="utf-8")
+es_text = es_text.replace('{"Portuguese (Brazil)",\n "Portugués (Brasil)"},\n', "")
+es.write_text(es_text, encoding="utf-8")
+
+print("Launcher 2: Native-only setup, automatic native selection, Spanish labels and no Brazil/Portuguese wording.")
