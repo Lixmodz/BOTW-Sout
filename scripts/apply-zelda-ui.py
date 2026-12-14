@@ -219,6 +219,7 @@ old_draw = """#ifdef __ANDROID__
 new_draw = """#ifdef __ANDROID__
     touch_layout_draw();
     return;
+    const bool keys = false;  // Keep the shared binding code well-formed; unreachable on Android.
 #else
     const bool keys = true;
 #endif"""
