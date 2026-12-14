@@ -38,12 +38,11 @@ jobs:
           yes | sdkmanager --licenses
           echo "$ANDROID_HOME/cmake/3.30.4/bin" >> "$GITHUB_PATH"
 
-      - name: Build runtime dependencies
+      - name: Build runtime and on-device game-code dependencies
         working-directory: vendor/botw-recomp-android
-        env:
-          ANDROID_NDK: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
-          ANDROID_NDK_LINUX: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
         run: |
+          export ANDROID_NDK="$ANDROID_HOME/ndk/30.0.16248370"
+          export ANDROID_NDK_LINUX="$ANDROID_NDK"
           bash android/deps/build_deps.sh
           bash android/deps/build_gen_deps.sh
 
