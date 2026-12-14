@@ -55,6 +55,8 @@ java.write_text(r'''package com.botwrecompandroid;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -63,6 +65,7 @@ import java.io.*;
 public final class BOTWSoutLauncherActivity extends Activity {
   static final int BG=0xff081c14, PANEL=0xff113424, GOLD=0xfff2c243, CREAM=0xfff4efd7;
   static final int REQ_EXPORT=7102, REQ_BACKGROUND=7103;
+  ScrollView rootScroll;
   GradientDrawable bg(int c,int r,boolean border){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(r); if(border)d.setStroke(2,GOLD); return d; }
   TextView label(String s,int z,int c,boolean b){ TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c); t.setGravity(Gravity.CENTER); if(b)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t; }
   void space(LinearLayout p,int h){ p.addView(new android.view.View(this),new LinearLayout.LayoutParams(1,h)); }
@@ -71,6 +74,10 @@ public final class BOTWSoutLauncherActivity extends Activity {
   void applyBackground(android.net.Uri uri){
     try { getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch(Exception ignored) {}
     getPreferences(0).edit().putString("launcher_background",uri.toString()).apply();
+    try(InputStream in=getContentResolver().openInputStream(uri)){
+      android.graphics.Bitmap bmp=BitmapFactory.decodeStream(in);
+      if(bmp!=null && rootScroll!=null){ BitmapDrawable d=new BitmapDrawable(getResources(),bmp); d.setGravity(Gravity.FILL); rootScroll.setBackground(d); }
+    }catch(Exception ignored){}
   }
   void exportLog(){
     File log=runtimeLog();
@@ -95,7 +102,11 @@ public final class BOTWSoutLauncherActivity extends Activity {
   @Override public void onCreate(Bundle b){
     super.onCreate(b); setRequestedOrientation(1);
     getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
-    ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+    ScrollView scroll=new ScrollView(this); rootScroll=scroll; scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+    int bgId=getResources().getIdentifier("botw_sout_background","drawable",getPackageName());
+    if(bgId!=0){ BitmapDrawable d=(BitmapDrawable)getResources().getDrawable(bgId,null); d.setGravity(Gravity.FILL); scroll.setBackground(d); }
+    String savedBg=getPreferences(0).getString("launcher_background",null);
+    if(savedBg!=null) try { applyBackground(android.net.Uri.parse(savedBg)); } catch(Exception ignored) {}
     LinearLayout page=new LinearLayout(this); page.setOrientation(1); page.setGravity(Gravity.CENTER_HORIZONTAL); page.setPadding(24,30,24,24); scroll.addView(page);
     space(page,48);
     page.addView(label("BOTW-Sout",32,GOLD,true)); page.addView(label("THE LEGEND OF ZELDA",12,CREAM,true)); page.addView(label("BREATH OF THE WILD",16,CREAM,true)); space(page,28);
@@ -113,4 +124,9 @@ public final class BOTWSoutLauncherActivity extends Activity {
   }
 }
 ''', encoding="utf-8")
-print("Added portrait-only launcher activity; original BOTW engine remains landscape.")
+art = Path("vendor/botw-recomp-android/assets/artwork/great-plateau-background-v2.png")
+drawable = base / "res/drawable-nodpi/botw_sout_background.png"
+if art.is_file():
+    drawable.parent.mkdir(parents=True, exist_ok=True)
+    drawable.write_bytes(art.read_bytes())
+print("Added portrait-only launcher activity with persistent selectable background; engine remains landscape.")
