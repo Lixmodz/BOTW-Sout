@@ -171,9 +171,10 @@ public final class BOTWSoutLauncherActivity extends Activity {
   }
 }
 ''', encoding="utf-8")
-art = Path("vendor/botw-recomp-android/assets/artwork/great-plateau-background-v2.png")
+# The branding step installs the user's JPG at this exact drawable ID.
+# Do not copy the upstream PNG here: it collides with the branded JPG during
+# :app:mergeStandardDebugResources (Android resource IDs ignore extensions).
 drawable = base / "res/drawable-nodpi/botw_sout_background.png"
-if art.is_file():
-    drawable.parent.mkdir(parents=True, exist_ok=True)
-    drawable.write_bytes(art.read_bytes())
-print("Added portrait-only launcher activity with persistent selectable background; engine remains landscape.")
+if drawable.exists():
+    drawable.unlink()
+print("Launcher background uses the branded JPG resource; removed conflicting upstream PNG.")
