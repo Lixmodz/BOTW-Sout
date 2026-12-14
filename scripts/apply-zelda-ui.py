@@ -462,3 +462,27 @@ es_text = es_text.replace('{"Portuguese (Brazil)",\n "Portugués (Brasil)"},\n',
 es.write_text(es_text, encoding="utf-8")
 
 print("Launcher 2: Native-only setup, automatic native selection, Spanish labels and no Brazil/Portuguese wording.")
+
+
+# Use the alternate wilderness landscape as Launcher 2's actual background artwork.
+gradle = Path("vendor/botw-recomp-android/android/botwrecompandroid/app/build.gradle.kts")
+gt = gradle.read_text(encoding="utf-8")
+bg_old = 'val background = repo.resolve("assets/artwork/great-plateau-background-v2.png")'
+bg_new = 'val background = repo.resolve("assets/artwork/wilderness-background-v1.png")'
+if bg_old in gt:
+    gt = gt.replace(bg_old, bg_new, 1)
+elif bg_new not in gt:
+    raise SystemExit("Android background asset declaration changed; refusing partial patch")
+gradle.write_text(gt, encoding="utf-8")
+
+# Match both runtime fallbacks to the same wilderness artwork.
+theme = ROOT / "ui_theme.mm"
+tt = theme.read_text(encoding="utf-8")
+tt = tt.replace('"assets/artwork/great-plateau-background-v2.png"', '"assets/artwork/wilderness-background-v1.png"')
+theme.write_text(tt, encoding="utf-8")
+ls = launcher.read_text(encoding="utf-8")
+ls = ls.replace('"assets/artwork/great-plateau-background-v2.png"', '"assets/artwork/wilderness-background-v1.png"')
+# Use the requested Spanish installation status.
+ls = ls.replace('tr(state == 0 ? "Installation ready" :', 'tr(state == 0 ? "Instalación completa" :')
+launcher.write_text(ls, encoding="utf-8")
+print("Launcher 2 now bundles the wilderness landscape and shows 'Instalación completa'.")
