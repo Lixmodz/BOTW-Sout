@@ -89,7 +89,7 @@ import android.view.Gravity;
 import android.widget.*;
 import java.io.*;
 public final class BOTWSoutLauncherActivity extends Activity {
-  static final int BG=0xff081c14, PANEL=0xff113424, GOLD=0xfff2c243, CREAM=0xfff4efd7;
+  static final int BG=0xff061522, PANEL=0xe8092639, GOLD=0xffe8bd68, CREAM=0xfffff4d8, CYAN=0xff55dfff;
   static final int REQ_EXPORT=7102, REQ_BACKGROUND=7103;
   ScrollView rootScroll;
   GradientDrawable bg(int c,int r,boolean border){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(r); if(border)d.setStroke(2,GOLD); return d; }
@@ -135,16 +135,16 @@ public final class BOTWSoutLauncherActivity extends Activity {
     if(savedBg!=null) try { applyBackground(android.net.Uri.parse(savedBg)); } catch(Exception ignored) {}
     LinearLayout page=new LinearLayout(this); page.setOrientation(1); page.setGravity(Gravity.CENTER_HORIZONTAL); page.setPadding(24,30,24,24); scroll.addView(page);
     space(page,48);
-    page.addView(label("BOTW-Sout",32,GOLD,true)); page.addView(label("THE LEGEND OF ZELDA",12,CREAM,true)); page.addView(label("BREATH OF THE WILD",16,CREAM,true)); space(page,28);
+    page.addView(label("BOTW-Sout",34,GOLD,true)); page.addView(label("AVENTURA · EXPLORACIÓN · HYRULE",11,CYAN,true)); space(page,28);
     LinearLayout card=new LinearLayout(this); card.setOrientation(1); card.setPadding(20,24,20,22); card.setBackground(bg(PANEL,24,true)); page.addView(card,new LinearLayout.LayoutParams(-1,-2));
-    card.addView(label("Aventura en Hyrule",22,GOLD,true)); space(card,12);
+    card.addView(label("Preparado para la aventura",22,GOLD,true)); space(card,12);
     card.addView(label("Launcher vertical. El motor nativo cambia a horizontal al iniciar el juego.",14,CREAM,false)); space(card,22);
-    Button start=new Button(this); start.setText("ABRIR BOTW"); start.setTextSize(16); start.setTextColor(BG); start.setTypeface(Typeface.DEFAULT,Typeface.BOLD); start.setBackground(bg(GOLD,18,false)); card.addView(start,new LinearLayout.LayoutParams(-1,58));
+    Button start=new Button(this); start.setText("JUGAR"); start.setTextSize(18); start.setTextColor(BG); start.setTypeface(Typeface.create("serif",Typeface.BOLD)); start.setBackground(bg(CYAN,18,true)); card.addView(start,new LinearLayout.LayoutParams(-1,58));
     start.setOnClickListener(v->{ try { startActivity(new Intent(this,BOTWRecompAndroidActivity.class)); } catch(Throwable e){ new android.app.AlertDialog.Builder(this).setTitle("No se pudo abrir el motor").setMessage(e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())).setPositiveButton("Aceptar",null).show(); }});
     space(page,14);
-    Button diag=new Button(this); diag.setText("EXPORTAR DIAGNÓSTICO"); diag.setTextColor(CREAM); diag.setBackground(bg(PANEL,16,true)); page.addView(diag,new LinearLayout.LayoutParams(-1,54)); diag.setOnClickListener(v->exportLog());
+    Button diag=new Button(this); diag.setText("DIAGNÓSTICO"); diag.setTextColor(CREAM); diag.setBackground(bg(PANEL,16,true)); page.addView(diag,new LinearLayout.LayoutParams(-1,54)); diag.setOnClickListener(v->exportLog());
     space(page,12);
-    Button bgPick=new Button(this); bgPick.setText("CAMBIAR FONDO"); bgPick.setTextColor(CREAM); bgPick.setBackground(bg(PANEL,16,true)); page.addView(bgPick,new LinearLayout.LayoutParams(-1,50)); bgPick.setOnClickListener(v->chooseBackground());
+    Button bgPick=new Button(this); bgPick.setText("IMAGEN DE FONDO"); bgPick.setTextColor(CREAM); bgPick.setBackground(bg(PANEL,16,true)); page.addView(bgPick,new LinearLayout.LayoutParams(-1,50)); bgPick.setOnClickListener(v->chooseBackground());
     space(page,18); page.addView(label("BOTW-Sout · Versión 1.1",12,GOLD,true));
     setContentView(scroll);
   }
