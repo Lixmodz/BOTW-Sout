@@ -39,6 +39,17 @@ if native_anchor not in native_text:
 native_text = native_text.replace(native_anchor, native_replacement, 1)
 native_java.write_text(native_text, encoding="utf-8")
 
+# Guard an upstream ImGui focus call: a selected version row can yield item ID 0,
+# which triggers IM_ASSERT(id != 0) in ImGui::SetFocusID and aborts launcher_run.
+launcher_cpp = base / "runtime/ui/launcher.mm"
+launcher_text = launcher_cpp.read_text(encoding="utf-8")
+focus_old = '        if (focus && v == cur) ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());'
+focus_new = '        if (focus && v == cur) { ImGuiID id = ImGui::GetItemID(); if (id != 0) ImGui::SetFocusID(id, ImGui::GetCurrentWindow()); }'
+if focus_old not in launcher_text:
+    raise SystemExit("Expected ImGui focus call changed upstream; refusing unsafe patch")
+launcher_text = launcher_text.replace(focus_old, focus_new, 1)
+launcher_cpp.write_text(launcher_text, encoding="utf-8")
+
 java.parent.mkdir(parents=True, exist_ok=True)
 java.write_text(r'''package com.botwrecompandroid;
 import android.app.Activity;
