@@ -62,11 +62,16 @@ import android.widget.*;
 import java.io.*;
 public final class BOTWSoutLauncherActivity extends Activity {
   static final int BG=0xff081c14, PANEL=0xff113424, GOLD=0xfff2c243, CREAM=0xfff4efd7;
-  static final int REQ_EXPORT=7102;
+  static final int REQ_EXPORT=7102, REQ_BACKGROUND=7103;
   GradientDrawable bg(int c,int r,boolean border){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(r); if(border)d.setStroke(2,GOLD); return d; }
   TextView label(String s,int z,int c,boolean b){ TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c); t.setGravity(Gravity.CENTER); if(b)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t; }
   void space(LinearLayout p,int h){ p.addView(new android.view.View(this),new LinearLayout.LayoutParams(1,h)); }
   File runtimeLog(){ return new File(getExternalFilesDir(null), "botw-sout-runtime.log"); }
+  void chooseBackground(){ Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*"); startActivityForResult(i,REQ_BACKGROUND); }
+  void applyBackground(android.net.Uri uri){
+    try { getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch(Exception ignored) {}
+    getPreferences(0).edit().putString("launcher_background",uri.toString()).apply();
+  }
   void exportLog(){
     File log=runtimeLog();
     if(!log.exists() || log.length()==0){ new android.app.AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Todavía no hay registro del motor. Pulsa ABRIR BOTW, reproduce el error y vuelve a exportar.").setPositiveButton("OK",null).show(); return; }
@@ -75,6 +80,10 @@ public final class BOTWSoutLauncherActivity extends Activity {
   }
   @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
     super.onActivityResult(requestCode,resultCode,data);
+    if(requestCode==REQ_BACKGROUND && resultCode==RESULT_OK && data!=null && data.getData()!=null){
+      applyBackground(data.getData());
+      new android.app.AlertDialog.Builder(this).setMessage("Imagen guardada como fondo del launcher.").setPositiveButton("OK",null).show();
+    }
     if(requestCode==REQ_EXPORT && resultCode==RESULT_OK && data!=null && data.getData()!=null){
       try(InputStream in=new FileInputStream(runtimeLog()); OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
         if(out==null) throw new IOException("No se pudo abrir el destino");
@@ -88,8 +97,8 @@ public final class BOTWSoutLauncherActivity extends Activity {
     getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
     ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
     LinearLayout page=new LinearLayout(this); page.setOrientation(1); page.setGravity(Gravity.CENTER_HORIZONTAL); page.setPadding(24,30,24,24); scroll.addView(page);
-    page.addView(label("△\n▽  ▽",48,GOLD,true),new LinearLayout.LayoutParams(-1,145));
-    page.addView(label("BOTW-Sout",30,GOLD,true)); page.addView(label("THE LEGEND OF ZELDA",12,CREAM,true)); page.addView(label("BREATH OF THE WILD",16,CREAM,true)); space(page,28);
+    space(page,48);
+    page.addView(label("BOTW-Sout",32,GOLD,true)); page.addView(label("THE LEGEND OF ZELDA",12,CREAM,true)); page.addView(label("BREATH OF THE WILD",16,CREAM,true)); space(page,28);
     LinearLayout card=new LinearLayout(this); card.setOrientation(1); card.setPadding(20,24,20,22); card.setBackground(bg(PANEL,24,true)); page.addView(card,new LinearLayout.LayoutParams(-1,-2));
     card.addView(label("Aventura en Hyrule",22,GOLD,true)); space(card,12);
     card.addView(label("Launcher vertical. El motor nativo cambia a horizontal al iniciar el juego.",14,CREAM,false)); space(card,22);
@@ -97,7 +106,9 @@ public final class BOTWSoutLauncherActivity extends Activity {
     start.setOnClickListener(v->{ try { startActivity(new Intent(this,BOTWRecompAndroidActivity.class)); } catch(Throwable e){ new android.app.AlertDialog.Builder(this).setTitle("No se pudo abrir el motor").setMessage(e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())).setPositiveButton("Aceptar",null).show(); }});
     space(page,14);
     Button diag=new Button(this); diag.setText("EXPORTAR DIAGNÓSTICO"); diag.setTextColor(CREAM); diag.setBackground(bg(PANEL,16,true)); page.addView(diag,new LinearLayout.LayoutParams(-1,54)); diag.setOnClickListener(v->exportLog());
-    space(page,18); page.addView(label("Motor BOTWRecompAndroid · Vulkan",12,CREAM,false)); page.addView(label("Usa archivos extraídos de tu propia copia.",11,CREAM,false)); page.addView(label("BOTW-Sout · 0.1.0-alpha",10,GOLD,false));
+    space(page,12);
+    Button bgPick=new Button(this); bgPick.setText("CAMBIAR FONDO"); bgPick.setTextColor(CREAM); bgPick.setBackground(bg(PANEL,16,true)); page.addView(bgPick,new LinearLayout.LayoutParams(-1,50)); bgPick.setOnClickListener(v->chooseBackground());
+    space(page,18); page.addView(label("BOTW-Sout · Versión 1.1",12,GOLD,true));
     setContentView(scroll);
   }
 }
