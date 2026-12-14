@@ -67,7 +67,7 @@ public final class BOTWSoutLauncherActivity extends Activity {
   static final int REQ_EXPORT=7102, REQ_BACKGROUND=7103;
   ScrollView rootScroll;
   GradientDrawable bg(int c,int r,boolean border){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(r); if(border)d.setStroke(2,GOLD); return d; }
-  TextView label(String s,int z,int c,boolean b){ TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c); t.setGravity(Gravity.CENTER); if(b)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t; }
+  TextView label(String s,int z,int c,boolean b){ TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c); t.setGravity(Gravity.CENTER); if(b)t.setTypeface(Typeface.create("serif",Typeface.BOLD)); return t; }
   void space(LinearLayout p,int h){ p.addView(new android.view.View(this),new LinearLayout.LayoutParams(1,h)); }
   File runtimeLog(){ return new File(getExternalFilesDir(null), "botw-sout-runtime.log"); }
   void chooseBackground(){ Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*"); startActivityForResult(i,REQ_BACKGROUND); }
