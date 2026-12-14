@@ -265,4 +265,17 @@ overlay_ui = """    static bool overlay_open;
 mm = mm[:overlay_start] + overlay_ui + mm[overlay_end:]
 menu.write_text(mm, encoding="utf-8")
 
+# Force Spanish (Latin America) even when an older settings file contains another language.
+settings = Path("vendor/botw-recomp-android/runtime/settings.c")
+st = settings.read_text(encoding="utf-8")
+default_anchor = "Settings g_settings = {\n    .aspect = ASPECT_UNLOCKED,"
+if st.count(default_anchor) != 1:
+    raise SystemExit("settings.c: default settings initializer changed")
+st = st.replace(default_anchor, "Settings g_settings = {\n    .language = 13,\n    .aspect = ASPECT_UNLOCKED,", 1)
+load_anchor = "    fclose(f);\n    if (!pad_gyro_axes_rev_key)"
+if st.count(load_anchor) != 1:
+    raise SystemExit("settings.c: settings_load completion anchor changed")
+st = st.replace(load_anchor, "    fclose(f);\n#ifdef __ANDROID__\n    g_settings.language = 13;  // BOTW-Sout: force Spanish (Latin America)\n#endif\n    if (!pad_gyro_axes_rev_key)", 1)
+settings.write_text(st, encoding="utf-8")
+
 print("Applied Hylian shield / Sheikah rune controls and Zelda FPS + battery-temperature HUD.")
