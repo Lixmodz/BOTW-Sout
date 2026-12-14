@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Apply the BOTW-Sout Zelda-fantasy touch controls and performance overlay."""
+from pathlib import Path
+
+ROOT = Path("vendor/botw-recomp-android/runtime/ui")
+
+def patch(path, old, new, label):
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    count = s.count(old)
+    if count != 1:
+        raise SystemExit(f"{path}: expected one {label} anchor, found {count}; upstream changed, refusing partial patch")
+    p.write_text(s.replace(old, new, 1), encoding="utf-8")
+
+touch = ROOT / "touch_controls.mm"
+s = touch.read_text(encoding="utf-8")
+anchor = "typedef struct { float x, y, r; int bit; const char *label; bool rect; float w, h; int k; } Ctl;\n"
+helper = r"""
+// BOTW-Sout: two fantasy silhouettes, selected by the active touch layout.
+// Classic layout = Hylian shield; action-icon layout = Sheikah rune diamond.
+// These are real geometry changes, not recoloring of the upstream circles.
+static void zelda_touch_gem(ImDrawList *dl, ImVec2 c, float r, ImU32 fill, ImU32 edge, bool sheikah) {
+    ImVec2 p[8];
+    if (sheikah) {
+        p[0]=ImVec2(c.x-r*0.68f,c.y-r*0.92f); p[1]=ImVec2(c.x+r*0.68f,c.y-r*0.92f);
+        p[2]=ImVec2(c.x+r*0.98f,c.y-r*0.18f); p[3]=ImVec2(c.x+r*0.72f,c.y+r*0.62f);
+        p[4]=ImVec2(c.x,c.y+r); p[5]=ImVec2(c.x-r*0.72f,c.y+r*0.62f);
+        p[6]=ImVec2(c.x-r*0.98f,c.y-r*0.18f); p[7]=ImVec2(c.x-r*0.68f,c.y-r*0.92f);
+    } else {
+        p[0]=ImVec2(c.x-r*0.78f,c.y-r*0.86f); p[1]=ImVec2(c.x+r*0.78f,c.y-r*0.86f);
+        p[2]=ImVec2(c.x+r*0.88f,c.y-r*0.12f); p[3]=ImVec2(c.x+r*0.68f,c.y+r*0.48f);
+        p[4]=ImVec2(c.x,c.y+r); p[5]=ImVec2(c.x-r*0.68f,c.y+r*0.48f);
+        p[6]=ImVec2(c.x-r*0.88f,c.y-r*0.12f); p[7]=ImVec2(c.x-r*0.78f,c.y-r*0.86f);
+    }
+    dl->AddConvexPolyFilled(p, 7, fill);
+    dl->AddPolyline(p, 8, edge, ImDrawFlags_Closed, fmaxf(1.5f, r*0.09f));
+    // Small inner rune / crest.
+    dl->AddLine(ImVec2(c.x,c.y-r*0.48f), ImVec2(c.x+r*0.30f,c.y-r*0.02f), edge, fmaxf(1.0f,r*0.055f));
+    dl->AddLine(ImVec2(c.x+r*0.30f,c.y-r*0.02f), ImVec2(c.x,c.y+r*0.48f), edge, fmaxf(1.0f,r*0.055f));
+    dl->AddLine(ImVec2(c.x,c.y+r*0.48f), ImVec2(c.x-r*0.30f,c.y-r*0.02f), edge, fmaxf(1.0f,r*0.055f));
+    dl->AddLine(ImVec2(c.x-r*0.30f,c.y-r*0.02f), ImVec2(c.x,c.y-r*0.48f), edge, fmaxf(1.0f,r*0.055f));
+}
+static void zelda_touch_shoulder(ImDrawList *dl, ImVec2 a, ImVec2 b, ImU32 fill, ImU32 edge) {
+    float cut = fminf((b.y-a.y)*0.22f, (b.x-a.x)*0.16f);
+    ImVec2 p[8] = {ImVec2(a.x+cut,a.y),ImVec2(b.x-cut,a.y),ImVec2(b.x,a.y+cut),
+        ImVec2(b.x,b.y-cut),ImVec2(b.x-cut,b.y),ImVec2(a.x+cut,b.y),
+        ImVec2(a.x,b.y-cut),ImVec2(a.x,a.y+cut)};
+    dl->AddConvexPolyFilled(p,8,fill);
+    dl->AddPolyline(p,8,edge,ImDrawFlags_Closed,fmaxf(1.5f,cut*0.12f));
+}
+"""
+if s.count(anchor) != 1:
+    raise SystemExit("touch_controls.mm: Ctl helper anchor changed; refusing patch")
+s = s.replace(anchor, anchor + helper, 1)
+
+old = """        dl->AddCircleFilled(c, r, pressed >> k & 1 ? fill_on : fill, 40);
+        if (!skin_image(dl, SKIN_BUTTON, a, b, line)) dl->AddCircle(c, r, line, 40, fmaxf(1, r * 0.04f));"""
+new = """        zelda_touch_gem(dl, c, r, pressed >> k & 1 ? fill_on : fill, line, true);"""
+if s.count(old) != 1: raise SystemExit("icon control geometry anchor changed")
+s = s.replace(old, new, 1)
+
+old = """            dl->AddRectFilled(a, b, f, 1.5f * u);
+            if (bar || !skin_image(dl, SKIN_SHOULDER, a, b, l))
+                dl->AddRect(a, b, l, 1.5f * u, 0, 0.3f * u);
+        } else {
+            dl->AddCircleFilled(ImVec2(c[i].x, c[i].y), c[i].r, f, 32);
+            ImVec2 a(c[i].x - c[i].r, c[i].y - c[i].r), b(c[i].x + c[i].r, c[i].y + c[i].r);
+            if (!skin_image(dl, SKIN_BUTTON, a, b, l))
+                dl->AddCircle(ImVec2(c[i].x, c[i].y), c[i].r, l, 32, 0.3f * u);
+        }"""
+new = """            if (bar) {
+                dl->AddRectFilled(a, b, f, 1.5f * u);
+                dl->AddRect(a, b, l, 1.5f * u, 0, 0.3f * u);
+            } else {
+                zelda_touch_shoulder(dl, a, b, f, l);
+            }
+        } else {
+            zelda_touch_gem(dl, ImVec2(c[i].x, c[i].y), c[i].r, f, l, false);
+        }"""
+if s.count(old) != 1: raise SystemExit("classic control geometry anchor changed")
+s = s.replace(old, new, 1)
+touch.write_text(s, encoding="utf-8")
+
+perf = ROOT / "perf_overlay.mm"
+s = perf.read_text(encoding="utf-8")
+# Keep the monitor focused: only game FPS and battery temperature. The overlay is always the compact Zelda panel.
+old = "    int items = g_settings.overlay_items;"
+new = "    int items = OVERLAY_FPS | OVERLAY_BATTERY;  // BOTW-Sout: only FPS and battery temperature"
+if s.count(old) != 1: raise SystemExit("perf items anchor changed")
+s = s.replace(old, new, 1)
+old = "    bool detail = g_settings.overlay_style == 0, only_fps = g_settings.overlay_style == 2;"
+new = "    bool detail = false, only_fps = false;  // BOTW-Sout: fixed two-reading Zelda monitor"
+if s.count(old) != 1: raise SystemExit("perf style anchor changed")
+s = s.replace(old, new, 1)
+# Hide frame time, 1% low, RAM and SoC; retain FPS and battery temperature.
+old = "    const int cbit[6] = {OVERLAY_FPS, OVERLAY_FPS, OVERLAY_LOW1, OVERLAY_MEMORY, OVERLAY_BATTERY, OVERLAY_BATTERY};"
+new = "    const int cbit[6] = {OVERLAY_FPS, 0, 0, 0, 0, OVERLAY_BATTERY};"
+if s.count(old) != 1: raise SystemExit("perf compact item map changed")
+s = s.replace(old, new, 1)
+old = '    const char *widest[6] = {gen ? "88.8 > 88.8 FPS" : "88.8 FPS", "888.8 ms", "1% LOW 88.8", "RAM 8888 MB", "SoC 88.8\\xc2\\xb0",\n                             "BAT 88.8\\xc2\\xb0"};'
+new = '    const char *widest[6] = {gen ? "88.8 > 88.8 FPS" : "88.8 FPS", "", "", "", "", "BAT 88.8\\xc2\\xb0"};'
+if s.count(old) != 1: raise SystemExit("perf widest labels changed")
+s = s.replace(old, new, 1)
+old = '    snprintf(cs[4], sizeof cs[4], "SoC %s\\xc2\\xb0", number(a, soc));'
+new = '    cs[4][0] = 0;'
+if s.count(old) != 1: raise SystemExit("perf SoC label changed")
+s = s.replace(old, new, 1)
+old = '    bg_rect(0, 0, W, H, only_fps ? 8 : 10, 0xE6101829);\n    if (!only_fps) bg_rect(0, 8, 3, H - 8, 2, 0xFF50DBEB);'
+new = '''    // BOTW-Sout fantasy HUD: deep forest panel, double Hylian-gold frame and rune corner marks.
+    bg_rect(0, 0, W, H, 7, 0xF20A2118);
+    dl->AddRect(ImVec2(o.x+1*u,o.y+1*u), ImVec2(o.x+(W-1)*u,o.y+(H-1)*u), IM_COL32(225,184,83,(int)(245*alpha)), 7*u, ImDrawFlags_Closed, 1.8f*u);
+    dl->AddRect(ImVec2(o.x+5*u,o.y+5*u), ImVec2(o.x+(W-5)*u,o.y+(H-5)*u), IM_COL32(95,151,104,(int)(190*alpha)), 5*u, ImDrawFlags_Closed, 0.8f*u);
+    float rune = 3.0f*u;
+    dl->AddLine(ImVec2(o.x+9*u,o.y+9*u), ImVec2(o.x+9*u+rune,o.y+9*u+rune), IM_COL32(244,205,112,(int)(230*alpha)), 1.2f*u);
+    dl->AddLine(ImVec2(o.x+W*u-9*u,o.y+9*u), ImVec2(o.x+W*u-9*u-rune,o.y+9*u+rune), IM_COL32(244,205,112,(int)(230*alpha)), 1.2f*u);
+    if (!only_fps) bg_rect(0, 8, 3, H - 8, 2, 0xFFE2B85C);'''
+if s.count(old) != 1: raise SystemExit("perf panel drawing anchor changed")
+s = s.replace(old, new, 1)
+old = '    uint32_t fcol = fps_color(fps, 0xFF6DE6EF);'
+new = '    uint32_t fcol = fps_color(fps, 0xFFFFD56A);'
+if s.count(old) != 1: raise SystemExit("perf FPS color anchor changed")
+s = s.replace(old, new, 1)
+perf.write_text(s, encoding="utf-8")
+print("Applied Hylian shield / Sheikah rune control geometry and compact Zelda FPS + battery-temperature HUD.")
