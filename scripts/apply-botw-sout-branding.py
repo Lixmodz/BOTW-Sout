@@ -11,7 +11,7 @@ replacements = [
     ('applicationId = "com.botwrecomp.android"', 'applicationId = "com.lixmodz.botwsout"', 2),
     ('manifestPlaceholders["appLabel"] = "BOTWRecompAndroid"', 'manifestPlaceholders["appLabel"] = "BOTW-Sout"', 1),
     ("versionCode = 65", "versionCode = 1", 1),
-    ('versionName = "0.7.1-beta"', 'versionName = "0.1.0-alpha"', 1),
+    ('versionName = "0.7.1-beta"', 'versionName = "1.1"', 1),
 ]
 for old, new, expected in replacements:
     count = text.count(old)
@@ -20,4 +20,4 @@ for old, new, expected in replacements:
     text = text.replace(old, new)
 
 gradle.write_text(text, encoding="utf-8")
-print("Applied BOTW-Sout package ID, app label and alpha version.")
+print("Applied BOTW-Sout package ID, app label and version 1.1.")
