@@ -79,6 +79,33 @@ new = """            if (bar) {
         }"""
 if s.count(old) != 1: raise SystemExit("classic control geometry anchor changed")
 s = s.replace(old, new, 1)
+stick_old = """        dl->AddCircleFilled(ImVec2(cx, cy), R, fill, 48);
+        if (!skin_image(dl, SKIN_STICK, ImVec2(cx - R, cy - R), ImVec2(cx + R, cy + R), line))
+            dl->AddCircle(ImVec2(cx, cy), R, line, 48, 0.3f * u);
+        float kr = R * 0.45f;
+        ImU32 knob = IM_COL32(255, 255, 255, (int)(on ? 120 * op : 70 * alpha));
+        if (!skin_image(dl, SKIN_KNOB, ImVec2(kx - kr, ky - kr), ImVec2(kx + kr, ky + kr), knob))
+            dl->AddCircleFilled(ImVec2(kx, ky), kr, on ? fill_on : IM_COL32(20, 30, 33, (int)(70 * alpha)), 32);"""
+stick_new = """        // BOTW-Sout: luminous dual-ring joystick with four directional rune marks.
+        ImU32 halo = IM_COL32(47, 190, 238, (int)(on ? 235 * op : 190 * alpha));
+        ImU32 inner = IM_COL32(13, 34, 54, (int)(205 * alpha));
+        dl->AddCircleFilled(ImVec2(cx, cy), R, inner, 64);
+        dl->AddCircle(ImVec2(cx, cy), R * 0.98f, halo, 64, fmaxf(2.0f, R * 0.055f));
+        dl->AddCircle(ImVec2(cx, cy), R * 0.79f, IM_COL32(54, 157, 205, (int)(205 * alpha)), 64, fmaxf(1.5f, R * 0.025f));
+        for (int d = 0; d < 4; ++d) {
+            float a = d * 1.57079632679f - 1.57079632679f;
+            ImVec2 tip(cx + cosf(a) * R * 0.91f, cy + sinf(a) * R * 0.91f);
+            ImVec2 l(cx + cosf(a + 2.55f) * R * 0.75f, cy + sinf(a + 2.55f) * R * 0.75f);
+            ImVec2 rr(cx + cosf(a - 2.55f) * R * 0.75f, cy + sinf(a - 2.55f) * R * 0.75f);
+            dl->AddTriangleFilled(tip, l, rr, halo);
+        }
+        float kr = R * 0.43f;
+        ImU32 knob = IM_COL32(10, 28, 47, (int)(on ? 245 * op : 220 * alpha));
+        dl->AddCircleFilled(ImVec2(kx, ky), kr, knob, 48);
+        dl->AddCircle(ImVec2(kx, ky), kr, IM_COL32(91, 218, 250, (int)(235 * alpha)), 48, fmaxf(2.0f, kr * 0.09f));
+        dl->AddCircle(ImVec2(kx, ky), kr * 0.68f, IM_COL32(45, 133, 184, (int)(220 * alpha)), 40, fmaxf(1.0f, kr * 0.035f));
+        zelda_touch_gem(dl, ImVec2(kx, ky), kr * 0.35f, IM_COL32(8, 54, 83, (int)(235 * alpha)), halo, icons_on);"""
+
 touch.write_text(s, encoding="utf-8")
 
 perf = ROOT / "perf_overlay.mm"
