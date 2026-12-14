@@ -157,4 +157,85 @@ if m.count(needle) != 1:
 m = m.replace(needle, replacement, 1)
 menu.write_text(m, encoding="utf-8")
 
+
+# Keep the Android Controls page focused on Zelda touch appearance, per-button layout editing and sensitivity.
+controls = ROOT / "controls_ui.mm"
+c = controls.read_text(encoding="utf-8")
+start = c.index("static void touch_layout_draw(void) {")
+end = c.index("\n}\n#endif", start) + 2
+new_touch = """static void touch_layout_draw(void) {
+    opt_section("Zelda touch controls");
+    bool can = touch_edit_available();
+    const char *why = can ? "Select a button on the screen; use - and + to change that button's own size."
+                          : "Start the game with touch controls enabled to edit button positions and individual sizes.";
+    static const char *const styles[] = {"Hylian shield", "Sheikah rune"};
+    int style = g_settings.touch_scheme == 1 ? 1 : 0;
+    if (opt_choice("Control appearance", &style, styles, 2, 0,
+                   "Hylian shield: shield-shaped buttons. Sheikah rune: geometric rune-shaped action buttons.")) {
+        g_settings.touch_scheme = style;
+        settings_save();
+    }
+    if (style == 1) {
+        if (!can) opt_disable_next();
+        if (opt_button("Edit Sheikah layout", why, "Edit")) touch_edit_begin_layout(1);
+        if (!can) opt_disable_next();
+        if (opt_button("Edit Hylian menu layout", "The shield-style controls used in game menus.", "Edit"))
+            touch_edit_begin_layout(0);
+    } else {
+        if (!can) opt_disable_next();
+        if (opt_button("Edit Hylian layout", why, "Edit")) touch_edit_begin_layout(0);
+    }
+    bool def = true;
+    for (int i = 0; i < TOUCH_NCTL; i++) def &= g_settings.touch_pos[i][0] < 0;
+    for (int i = 0; i < TOUCH_NCTL2; i++) def &= g_settings.touch_pos2[i][0] < 0;
+    if (def) opt_disable_next();
+    if (opt_button("Reset button layout", "Restores the default positions and individual button sizes.", "Reset"))
+        ImGui::OpenPopup("##touch_reset");
+    if (ui::confirm("##touch_reset", "Reset touch layout?", "Only touch button positions and sizes are reset.", "Reset") == 1)
+        touch_layout_reset();
+    pct_row("Overall button size", &g_settings.touch_scale, 60, 160, "Changes the general size; each button can also be resized separately.");
+    float *sensitivity = (style == 1 && touch_cam_supported() && g_settings.touch_cam_direct)
+                             ? &g_settings.touch_cam_sens : &g_settings.touch_drag_sens;
+    if (!(*sensitivity > 0.1f)) *sensitivity = 1.0f;
+    pct_row("Touch sensitivity", sensitivity, 25, 400, "How quickly the camera responds to finger movement.");
+    settings_save();
+}"""
+c = c.slice(0, start) + new_touch + c.slice(end)
+const old_draw = """#ifdef __ANDROID__
+    controller_search_draw();
+    if (!input_pad_present()) {
+        touch_layout_draw();
+        key_rows_draw();
+        return;
+    }
+    const bool keys = false;  // (bindings: the controller's only)
+#else
+    const bool keys = true;
+#endif"""
+const new_draw = """#ifdef __ANDROID__
+    touch_layout_draw();
+    return;
+#else
+    const bool keys = true;
+#endif"""
+if (c.count(old_draw) != 1) throw new Error("controls_bindings_draw Android branch changed")
+c = c.replace(old_draw, new_draw, 1)
+controls.write_text(c, encoding="utf-8")
+
+# The Controls page now contains only the touch-control editor above.
+const menu = ROOT / "menu.mm"
+let mm = menu.read_text(encoding="utf-8")
+const tabStart = mm.indexOf("static void tab_about(void) {")
+const tabEnd = mm.indexOf("\n}\n", tabStart) + 2
+if (tabStart < 0 || tabEnd < 2) throw new Error("tab_about function boundary not found")
+const tab = """static void tab_about(void) {
+    float scale = ImGui::GetFontSize() / 34;
+    opt_begin("##controls", scale);
+    opt_page("Controls", "Zelda touch controls: appearance, button size and sensitivity.");
+    controls_bindings_draw(scale);
+    opt_end();
+}"""
+mm = mm.slice(0, tabStart) + tab + mm.slice(tabEnd)
+menu.write_text(mm, encoding="utf-8")
+
 print("Applied Hylian shield / Sheikah rune control geometry and compact Zelda FPS + battery-temperature HUD.")
