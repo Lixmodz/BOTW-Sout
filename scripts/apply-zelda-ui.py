@@ -121,4 +121,40 @@ new = '    uint32_t fcol = fps_color(fps, 0xFFFFD56A);'
 if s.count(old) != 1: raise SystemExit("perf FPS color anchor changed")
 s = s.replace(old, new, 1)
 perf.write_text(s, encoding="utf-8")
+
+# Trim the Android in-game settings to the requested pages and force Spanish (Latin America).
+menu = ROOT / "menu.mm"
+m = menu.read_text(encoding="utf-8")
+old_order = "static const int order[] = {0, 1, 8, 10, 11, 12, 9};  // Video, Audio, Controls, Mods (runtime/mods.c), Multiplayer, Cheats, Quit"
+new_order = "static const int order[] = {8, 0, 12, 9};  // BOTW-Sout: Controls, Video, Cheats, Quit"
+if m.count(old_order) != 1:
+    raise SystemExit("menu.mm: Android tab order changed; refusing partial settings patch")
+m = m.replace(old_order, new_order, 1)
+lang_block = """    opt_section("System language");
+    {
+        // what the game is told the console's language is: its text follows this (runtime/settings.c)
+        char autol[96];
+        snprintf(autol, sizeof autol, tr("Auto (%s)"), tr(settings_language_name()));
+        const char *names[N_LANGUAGES];
+        names[0] = autol;
+        for (int i = 1; i < N_LANGUAGES; i++) names[i] = g_language_names[i];
+        if (opt_choice("Language", &g_settings.language, names, N_LANGUAGES, 0,
+                       "The game's text language, as its own system setting, and the app's menus' too (Auto: the phone's). "
+                       "The game's text changes when the game restarts (Quit -> Title screen, then Play); the menus when "
+                       "the app starts again."))
+            settings_save();
+    }
+"""
+if m.count(lang_block) != 1:
+    raise SystemExit("menu.mm: language selector block changed; refusing partial patch")
+m = m.replace(lang_block, "", 1)
+needle = "    int nfp_state = nfp_reader_state();"
+replacement = """    // BOTW-Sout: lock game text to Spanish (Latin America); no language picker in this build.
+    if (g_settings.language != 13) { g_settings.language = 13; settings_save(); }
+    int nfp_state = nfp_reader_state();"""
+if m.count(needle) != 1:
+    raise SystemExit("menu.mm: controls page language insertion point changed")
+m = m.replace(needle, replacement, 1)
+menu.write_text(m, encoding="utf-8")
+
 print("Applied Hylian shield / Sheikah rune control geometry and compact Zelda FPS + battery-temperature HUD.")
