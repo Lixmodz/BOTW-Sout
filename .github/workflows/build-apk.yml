@@ -51,6 +51,9 @@ jobs:
       - name: Apply BOTW-Sout app identity
         run: python3 scripts/apply-botw-sout-branding.py
 
+      - name: Add portrait BOTW-Sout launcher
+        run: python3 scripts/apply-portrait-launcher.py
+
       - name: Build standard ARM64 debug APK
         working-directory: vendor/botw-recomp-android/android/botwrecompandroid
         run: |
