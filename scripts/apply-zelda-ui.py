@@ -204,8 +204,8 @@ new_touch = """static void touch_layout_draw(void) {
     if (!(*sensitivity > 0.1f)) *sensitivity = 1.0f;
     pct_row("Touch sensitivity", sensitivity, 25, 400, "How quickly the camera responds to finger movement.");
 }"""
-c = c.slice(0, start) + new_touch + c.slice(end)
-const old_draw = """#ifdef __ANDROID__
+c = c[:start] + new_touch + c[end:]
+old_draw = """#ifdef __ANDROID__
     controller_search_draw();
     if (!input_pad_present()) {
         touch_layout_draw();
@@ -216,30 +216,29 @@ const old_draw = """#ifdef __ANDROID__
 #else
     const bool keys = true;
 #endif"""
-const new_draw = """#ifdef __ANDROID__
+new_draw = """#ifdef __ANDROID__
     touch_layout_draw();
     return;
 #else
     const bool keys = true;
 #endif"""
-if (c.count(old_draw) != 1) throw new Error("controls_bindings_draw Android branch changed")
+if c.count(old_draw) != 1:
+    raise SystemExit("controls_bindings_draw Android branch changed")
 c = c.replace(old_draw, new_draw, 1)
 controls.write_text(c, encoding="utf-8")
 
-# The Controls page now contains only the touch-control editor above.
-const menu = ROOT / "menu.mm"
-let mm = menu.read_text(encoding="utf-8")
-const tabStart = mm.indexOf("static void tab_about(void) {")
-const tabEnd = mm.indexOf("\n}\n", tabStart) + 2
-if (tabStart < 0 || tabEnd < 2) throw new Error("tab_about function boundary not found")
-const tab = """static void tab_about(void) {
+# Replace the Android Controls tab with the touch editor only.
+mm = menu.read_text(encoding="utf-8")
+tab_start = mm.index("static void tab_about(void) {")
+tab_end = mm.index("\n}\n", tab_start) + 2
+tab = """static void tab_about(void) {
     float scale = ImGui::GetFontSize() / 34;
     opt_begin("##controls", scale);
     opt_page("Controls", "Zelda touch controls: appearance, button size and sensitivity.");
     controls_bindings_draw(scale);
     opt_end();
 }"""
-mm = mm.slice(0, tabStart) + tab + mm.slice(tabEnd)
+mm = mm[:tab_start] + tab + mm[tab_end:]
 
 # Restrict the performance monitor settings to size, transparency and the two Zelda palettes.
 overlay_start = mm.index("    static bool overlay_open;")
@@ -263,8 +262,7 @@ overlay_ui = """    static bool overlay_open;
                    "On: forest green and Hylian gold. Off: Sheikah blue and cyan.");
     }
     if (g_settings.show_fps) opt_indent(-1);"""
-mm = mm.slice(0, overlay_start) + overlay_ui + mm.slice(overlay_end)
-
+mm = mm[:overlay_start] + overlay_ui + mm[overlay_end:]
 menu.write_text(mm, encoding="utf-8")
 
-print("Applied Hylian shield / Sheikah rune control geometry and compact Zelda FPS + battery-temperature HUD.")
+print("Applied Hylian shield / Sheikah rune controls and Zelda FPS + battery-temperature HUD.")
