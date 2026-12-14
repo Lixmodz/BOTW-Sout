@@ -235,6 +235,31 @@ const tab = """static void tab_about(void) {
     opt_end();
 }"""
 mm = mm.slice(0, tabStart) + tab + mm.slice(tabEnd)
+
+# Restrict the performance monitor settings to size, transparency and the two Zelda palettes.
+overlay_start = mm.index("    static bool overlay_open;")
+overlay_end_anchor = "    if (g_settings.show_fps) opt_indent(-1);"
+overlay_end = mm.index(overlay_end_anchor, overlay_start) + len(overlay_end_anchor)
+overlay_ui = """    static bool overlay_open;
+    if (g_settings.show_fps) {
+        opt_indent(1);
+        if (opt_action("Zelda HUD settings", overlay_open ? "Hide" : "Show",
+                       "Change the Zelda monitor size, transparency and color palette."))
+            overlay_open = !overlay_open;
+    }
+    if (g_settings.show_fps && overlay_open) {
+        if (g_settings.overlay_scale < 40 || g_settings.overlay_scale > 150) g_settings.overlay_scale = 75;
+        if (g_settings.overlay_opacity < 20 || g_settings.overlay_opacity > 100) g_settings.overlay_opacity = 100;
+        if (g_settings.overlay_bg < 0 || g_settings.overlay_bg > 100) g_settings.overlay_bg = 100;
+        opt_int("HUD size", &g_settings.overlay_scale, 40, 150, 5, 75, "%d%%", "Adjusts the Zelda monitor size.");
+        opt_int("HUD opacity", &g_settings.overlay_opacity, 20, 100, 5, 100, "%d%%", "Adjusts the transparency of the monitor.");
+        opt_int("HUD background", &g_settings.overlay_bg, 0, 100, 10, 100, "%d%%", "Adjusts the panel transparency.");
+        opt_toggle("Hylian gold / forest palette", &g_settings.overlay_fps_color, false,
+                   "On: forest green and Hylian gold. Off: Sheikah blue and cyan.");
+    }
+    if (g_settings.show_fps) opt_indent(-1);"""
+mm = mm.slice(0, overlay_start) + overlay_ui + mm.slice(overlay_end)
+
 menu.write_text(mm, encoding="utf-8")
 
 print("Applied Hylian shield / Sheikah rune control geometry and compact Zelda FPS + battery-temperature HUD.")
