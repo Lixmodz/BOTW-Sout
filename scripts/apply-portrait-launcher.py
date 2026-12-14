@@ -95,6 +95,27 @@ public final class BOTWSoutLauncherActivity extends Activity {
   GradientDrawable bg(int c,int r,boolean border){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(r); if(border)d.setStroke(2,GOLD); return d; }
   TextView label(String s,int z,int c,boolean b){ TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c); t.setGravity(Gravity.CENTER); if(b)t.setTypeface(Typeface.create("serif",Typeface.BOLD)); return t; }
   void space(LinearLayout p,int h){ p.addView(new android.view.View(this),new LinearLayout.LayoutParams(1,h)); }
+  static final class AncientFrame extends android.view.View {
+    final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    AncientFrame(Activity a){ super(a); setClickable(false); setFocusable(false); setLayerType(android.view.View.LAYER_TYPE_SOFTWARE,null); }
+    @Override protected void onDraw(android.graphics.Canvas c){
+      super.onDraw(c);
+      float d=getResources().getDisplayMetrics().density, w=getWidth(), h=getHeight(), m=8*d;
+      p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(CYAN); p.setAlpha(220);
+      c.drawRoundRect(m,m,w-m,h-m,20*d,20*d,p);
+      p.setStrokeWidth(1.2f*d); p.setColor(GOLD); p.setAlpha(235);
+      c.drawRoundRect(m+5*d,m+5*d,w-m-5*d,h-m-5*d,16*d,16*d,p);
+      p.setStyle(android.graphics.Paint.Style.FILL);
+      float[][] pts={{m+18*d,m+18*d},{w-m-18*d,m+18*d},{m+18*d,h-m-18*d},{w-m-18*d,h-m-18*d}};
+      for(float[] q:pts){
+        p.setColor(GOLD); p.setAlpha(225); c.drawCircle(q[0],q[1],5*d,p);
+        p.setColor(CYAN); p.setAlpha(230);
+        android.graphics.Path path=new android.graphics.Path();
+        path.moveTo(q[0],q[1]-9*d); path.lineTo(q[0]+7*d,q[1]); path.lineTo(q[0],q[1]+9*d); path.lineTo(q[0]-7*d,q[1]); path.close(); c.drawPath(path,p);
+        p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1.2f*d); p.setColor(GOLD); c.drawCircle(q[0],q[1],13*d,p); p.setStyle(android.graphics.Paint.Style.FILL);
+      }
+    }
+  }
   File runtimeLog(){ return new File(getExternalFilesDir(null), "botw-sout-runtime.log"); }
   void chooseBackground(){ Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*"); startActivityForResult(i,REQ_BACKGROUND); }
   void applyBackground(android.net.Uri uri){
@@ -146,7 +167,7 @@ public final class BOTWSoutLauncherActivity extends Activity {
     space(page,12);
     Button bgPick=new Button(this); bgPick.setText("IMAGEN DE FONDO"); bgPick.setTextColor(CREAM); bgPick.setBackground(bg(PANEL,16,true)); page.addView(bgPick,new LinearLayout.LayoutParams(-1,50)); bgPick.setOnClickListener(v->chooseBackground());
     space(page,18); page.addView(label("BOTW-Sout · Versión 1.1",12,GOLD,true));
-    setContentView(scroll);
+    android.widget.FrameLayout framed = new android.widget.FrameLayout(this); framed.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1,-1)); framed.addView(new AncientFrame(this), new android.widget.FrameLayout.LayoutParams(-1,-1)); setContentView(framed);
   }
 }
 ''', encoding="utf-8")
