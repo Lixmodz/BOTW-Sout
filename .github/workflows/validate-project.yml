@@ -1,0 +1,50 @@
+name: Validate BOTW-Sout
+
+on:
+  push:
+    paths:
+      - "README.md"
+      - "BUILDING.md"
+      - "config/**"
+      - ".gitmodules"
+      - ".github/workflows/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout with pinned upstream source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Validate project profile and upstream pin
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          cfg = json.loads(Path("config/game.json").read_text(encoding="utf-8"))
+          assert cfg["project"] == "BOTW-Sout"
+          assert cfg["game"]["name"] == "The Legend of Zelda: Breath of the Wild"
+          assert cfg["android"]["abi"] == "arm64-v8a"
+          assert cfg["upstream"]["commit"] == "9a6544bcd37ad6bf0cba2f7292adfe0b673e2e01"
+
+          upstream = Path(cfg["upstream"]["path"])
+          assert (upstream / "README.md").is_file()
+          assert (upstream / "LICENSE").is_file()
+          assert (upstream / "NOTICE.md").is_file()
+          assert (upstream / "android/botwrecompandroid/gradlew").is_file()
+
+          actual = subprocess.check_output(
+              ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
+          ).strip()
+          assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
+          print("BOTW-Sout profile and pinned BOTWRecompAndroid source are valid.")
+          PY
