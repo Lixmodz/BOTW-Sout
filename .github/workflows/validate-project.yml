@@ -7,6 +7,7 @@ on:
       - "BUILDING.md"
       - "config/**"
       - ".gitmodules"
+      - "vendor/**"
       - ".github/workflows/**"
   pull_request:
   workflow_dispatch:
