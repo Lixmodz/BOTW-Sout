@@ -21,3 +21,21 @@ for old, new, expected in replacements:
 
 gradle.write_text(text, encoding="utf-8")
 print("Applied BOTW-Sout package ID, app label and version 1.1.")
+
+# Use the player's supplied BOTW artwork for the Android launcher icon and Launcher 2 backdrop.
+from shutil import copyfile
+art = Path("assets/botw-sout-user-art.jpg")
+if not art.is_file():
+    raise SystemExit(f"Missing supplied BOTW-Sout artwork: {art}")
+res = Path("vendor/botw-recomp-android/android/botwrecompandroid/app/src/main/res")
+icon_dir = res / "mipmap-nodpi"
+bg_dir = res / "drawable-nodpi"
+icon_dir.mkdir(parents=True, exist_ok=True)
+bg_dir.mkdir(parents=True, exist_ok=True)
+copyfile(art, icon_dir / "ic_launcher.jpg")
+copyfile(art, bg_dir / "botw_sout_background.jpg")
+manifest = Path("vendor/botw-recomp-android/android/botwrecompandroid/app/src/main/AndroidManifest.xml")
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = manifest_text.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"')
+manifest.write_text(manifest_text, encoding="utf-8")
+print("Applied supplied artwork as Android app icon and Launcher 2 background.")
