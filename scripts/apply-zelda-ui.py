@@ -106,6 +106,30 @@ stick_new = """        // BOTW-Sout: luminous dual-ring joystick with four direc
         dl->AddCircle(ImVec2(kx, ky), kr * 0.68f, IM_COL32(45, 133, 184, (int)(220 * alpha)), 40, fmaxf(1.0f, kr * 0.035f));
         zelda_touch_gem(dl, ImVec2(kx, ky), kr * 0.35f, IM_COL32(8, 54, 83, (int)(235 * alpha)), halo, icons_on);"""
 
+# Use one shared luminous navy/cyan/gold material palette for both control layouts.
+old = '        if (k == I_MENU) { sheikah_eye(dl, c, r, IM_COL32(66, 215, 245, (int)(200 * alpha))); continue; }'
+new = '        if (k == I_MENU) { zelda_touch_gem(dl, c, r * 0.58f, IM_COL32(8, 35, 55, (int)(235 * alpha)), cyan, true); continue; }'
+if s.count(old) != 1: raise SystemExit("icon menu glyph anchor changed")
+s = s.replace(old, new, 1)
+old = '''            ImU32 red = IM_COL32(240, 90, 80, (int)(235 * alpha));
+            dl->AddLine(ImVec2(x - t, y - t), ImVec2(x + t, y + t), red, w);
+            dl->AddLine(ImVec2(x - t, y + t), ImVec2(x + t, y - t), red, w);'''
+new = '''            ImU32 ice = IM_COL32(135, 231, 255, (int)(245 * alpha));
+            dl->AddLine(ImVec2(x - t, y - t), ImVec2(x + t, y + t), ice, w);
+            dl->AddLine(ImVec2(x - t, y + t), ImVec2(x + t, y - t), ice, w);
+            dl->AddCircle(c, r * 0.82f, cyan, 40, fmaxf(1.5f, r * 0.045f));'''
+if s.count(old) != 1: raise SystemExit("cancel glyph palette anchor changed")
+s = s.replace(old, new, 1)
+old = '    ImU32 fill = IM_COL32(20, 30, 33, (int)(40 * alpha)), fill_on = IM_COL32(45, 205, 235, (int)(120 * op));\n    ImU32 line = IM_COL32(255, 255, 255, (int)(110 * alpha)), text = IM_COL32(240, 235, 219, (int)(200 * alpha));'
+new = '''    ImU32 fill = IM_COL32(8, 27, 45, (int)(190 * alpha)), fill_on = IM_COL32(31, 173, 222, (int)(225 * op));
+    ImU32 line = IM_COL32(76, 211, 247, (int)(235 * alpha)), text = IM_COL32(232, 247, 249, (int)(235 * alpha));'''
+if s.count(old) != 1: raise SystemExit("touch palette anchor changed")
+s = s.replace(old, new, 1)
+old = '        if (c[i].bit == C_MENU) {\n            sheikah_eye(dl, ImVec2(c[i].x, c[i].y), c[i].r, IM_COL32(66, 215, 245, (int)(200 * alpha)));'
+new = '        if (c[i].bit == C_MENU) {\n            zelda_touch_gem(dl, ImVec2(c[i].x, c[i].y), c[i].r * 0.58f, IM_COL32(8, 35, 55, (int)(235 * alpha)), line, false);'
+if s.count(old) != 1: raise SystemExit("classic menu glyph anchor changed")
+s = s.replace(old, new, 1)
+
 touch.write_text(s, encoding="utf-8")
 
 perf = ROOT / "perf_overlay.mm"
