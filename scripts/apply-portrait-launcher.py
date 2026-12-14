@@ -32,8 +32,8 @@ tree.write(manifest, encoding="utf-8", xml_declaration=True)
 # Route native stderr/logcat output into an app-private external-files log so it can be exported without adb.
 native_java = base / "java/com/botwrecompandroid/BOTWRecompAndroidActivity.java"
 native_text = native_java.read_text(encoding="utf-8")
-native_anchor = '            setenv("LARECOMP_LAST_EXIT", lastExit());\\n            setenv("LARECOMP_BOOT_STATE", bootState());'
-native_replacement = native_anchor + '\\n            File diagnosticLog = new File(getExternalFilesDir(null), "botw-sout-runtime.log");\\n            setenv("LARECOMP_LOG_FILE", diagnosticLog.getAbsolutePath());'
+native_anchor = '            setenv("LARECOMP_LAST_EXIT", lastExit());\n            setenv("LARECOMP_BOOT_STATE", bootState());'
+native_replacement = native_anchor + '\n            File diagnosticLog = new File(getExternalFilesDir(null), "botw-sout-runtime.log");\n            setenv("LARECOMP_LOG_FILE", diagnosticLog.getAbsolutePath());'
 if native_anchor not in native_text:
     raise SystemExit("Upstream startup diagnostic insertion point changed; refusing unsafe patch")
 native_text = native_text.replace(native_anchor, native_replacement, 1)
