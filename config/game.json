@@ -1,0 +1,62 @@
+{
+  "project": "BOTW-Sout",
+  "game": {
+    "name": "The Legend of Zelda: Breath of the Wild",
+    "versions": {
+      "recompiled_mode": [
+        "1.0.0",
+        "1.6.0",
+        "1.8.2",
+        "1.9.0"
+      ],
+      "native_mode_tested": [
+        "1.0.0",
+        "1.9.0"
+      ],
+      "native_mode_untested": [
+        "1.6.0",
+        "1.8.2"
+      ]
+    },
+    "content_policy": "bring-your-own-extracted-game-files",
+    "no_game_content_in_repository": true
+  },
+  "android": {
+    "package_id": "com.lixmodz.botwsout",
+    "abi": "arm64-v8a",
+    "min_sdk": 30,
+    "graphics_api": "Vulkan",
+    "orientation_launcher": "portrait",
+    "orientation_game": "landscape",
+    "reference_device": "POCO F7 Ultra",
+    "reference_gpu": "Qualcomm Adreno 830",
+    "driver": "system-or-user-imported-turnip"
+  },
+  "upstream": {
+    "repository": "https://github.com/mamcjr/BOTWRecompAndroid",
+    "commit": "9a6544bcd37ad6bf0cba2f7292adfe0b673e2e01",
+    "tag_or_branch": "main",
+    "integration": "git-submodule",
+    "path": "vendor/botw-recomp-android",
+    "android_project": "vendor/botw-recomp-android/android/botwrecompandroid"
+  },
+  "workflow": [
+    "select-game-folder",
+    "detect-version-and-validate-files",
+    "prepare-game-code-on-device-with-real-progress",
+    "configure-supported-driver-and-settings",
+    "launch-native-runtime",
+    "collect-diagnostics"
+  ],
+  "validation": {
+    "apk_build_is_not_gameplay_proof": true,
+    "required_gameplay_checkpoint": "reach-title-screen-and-enter-game-world"
+  },
+  "legal": {
+    "bring_your_own_game": true,
+    "never_commit_game_dumps_or_generated_game_code": true,
+    "never_commit_keys_or_firmware": true,
+    "preserve_upstream_license_and_notices": true,
+    "lsfg_gpl3_or_later": "must-be-preserved-or-disabled-for-mit-only-distribution"
+  }
+}
